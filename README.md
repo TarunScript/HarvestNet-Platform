@@ -1,103 +1,98 @@
-# HarvestNet
+# HarvestNet Platform
 
-**AI-powered, interoperable agro-advisory network for climate-resilient farming.**
+**AI-powered, interoperable Agri-Intelligence platform & Digital Public Infrastructure (DPI) reference implementation for climate-resilient farming.**
 
 Built for the *Build with AI: Code for Communities* hackathon — Problem Statement: **AI-Driven Farmer Advisory** (inspired by BRICS AgriN).
 
-## What it does
+---
 
-Project-HarvestNet turns satellite, soil, and weather data into a farmer's own language through a rules engine the AI only explains — and packages that intelligence, plus a live regional outbreak signal, as an open API any government or partner nation can plug into.
+## 🌟 What it does
 
--  **Regenerative crop recommendations** — based on satellite NDVI, soil health, and weather forecasts
--  **Crop disease diagnosis** — upload a photo, get an instant AI diagnosis + treatment plan
--  **Localised voice & text advisory** — ask questions in your own language, get clear answers
--  **Open Agri Data Exchange API** — a documented, standardised API so any government, NGO, or partner nation can integrate and share agricultural data models
+HarvestNet turns satellite remote sensing, soil chemistry, and hyperlocal meteorological data into farmer guidance through a pure deterministic agronomic rules engine with complete audit traceability — packaged with a live regional outbreak signal and disease vision diagnostics.
 
-## Quick Start
+- **Regenerative Crop Recommendations (N1 / M3)**: Pure deterministic rules engine evaluating NDVI canopy stress, soil pH, organic carbon %, and rainfall regimes.
+- **Disease Diagnostics & KVK Escalation (N3 / M5)**: Leaf disease identification with confidence-gated human escalation to nearest agricultural extension officers.
+- **Mode A DIY Soil Testing (M15 / M16)**: Home observation rule bands (jar test texture, pH strip color, soil darkness, percolation).
+- **Regional Outbreak Aggregator (N2 / M6)**: Geohash spatial-temporal clustering detecting pest & disease epidemics across districts.
+- **Farmer Identity & Consent (L0 / M11 / M12)**: Purpose-scoped data privacy flags & consent management.
+- **Land Plot GeoJSON Mapping (L1 / M13 / M14)**: Polygonal field parcels with automatic centroid remote-sensing telemetry.
+- **Modern Next.js 16 Web & Mobile Dashboard**: Green-themed responsive UI matching farmer usability standards.
+
+---
+
+## 🚀 Quick Start (Zero Setup Required)
+
+Everything is pre-configured with default environment variables. Simply clone and run:
 
 ```bash
-# 1. Clone and install
-git clone <repo-url>
-cd project-harvestnet
-npm install
+# 1. Clone the repository
+git clone https://github.com/TarunScript/HarvestNet-Platform.git
+cd HarvestNet-Platform
 
-# 2. Configure environment
-cp .env.example .env
-# Fill in your API keys (see .env.example for all required variables)
+# 2. Install all monorepo dependencies
+npm install --legacy-peer-deps
 
-# 3. Build schemas (required before services)
-npm run build --workspace=packages/schemas
-
-# 4. Run a service in dev mode
-npm run dev --workspace=services/dpi-gateway
+# 3. Start the entire platform (All 9 backend microservices + Next.js frontend)
+npm run dev
 ```
 
-## Architecture
+The Web Application will be live at:
+👉 **[http://localhost:3010](http://localhost:3010)**
+
+DPI API Gateway is accessible at:
+👉 **`http://localhost:3000`** (Swagger docs & endpoints)
+
+---
+
+## 🧪 Running Unit Tests
+
+```bash
+npm test
+```
+*Runs all 39 unit tests across rules engine, geometry, outbreak aggregation, soil test rules, and vision services.*
+
+---
+
+## 🏛️ Service Mesh Architecture
 
 ```
-Farmer (voice/text/photo)
-        ↓
-   Client App (L1)
-        ↓
- AI Advisory Engine (L2b) ←→ Data Aggregation Service (L3)
-  + Rules Engine (L2a)       (satellite + soil + weather)
-        ↓
- Agri Data Exchange API (L4 - Gateway)
-        ↓
- External partners (govt, NGOs, other nations)
+                                    ┌──────────────────────┐
+                                    │ Next.js 16 Web (3010)│
+                                    └──────────┬───────────┘
+                                               │
+                                               ▼
+                                    ┌──────────────────────┐
+                                    │  DPI Gateway (3000)  │
+                                    └──────────┬───────────┘
+               ┌───────────────────────────────┼───────────────────────────────┐
+               ▼                               ▼                               ▼
+     ┌──────────────────┐            ┌──────────────────┐            ┌──────────────────┐
+     │  advisory-api    │            │    vision-api    │            │  soil-test-api   │
+     │      (3002)      │            │      (3003)      │            │      (3008)      │
+     └─────────┬────────┘            └──────────────────┘            └─────────┬────────┘
+               │                                                               │
+               ├───────────────────────────────┬───────────────────────────────┘
+               ▼                               ▼
+     ┌──────────────────┐            ┌──────────────────┐
+     │  data-aggregator │            │   rules-engine   │
+     │      (3001)      │            │      (3006)      │
+     └──────────────────┘            └──────────────────┘
 ```
 
-| Layer | Service | Purpose |
-|-------|---------|---------|
-| L0 | `services/identity-api` | Farmer registration & consent |
-| L1 | `apps/web` | React/Next.js PWA — voice/text/photo UI |
-| L2a | `services/rules-engine` | Deterministic agronomic scoring (N1) |
-| L2b | `services/advisory-api` | Orchestrates L2a + Gemini narration |
-| L3 | `services/data-aggregator` | Earth Engine, SoilGrids, Weather + cache |
-| L4 | `services/dpi-gateway` | Public API gateway + Swagger UI |
-| — | `services/vision-api` | Disease diagnosis via Gemini Vision (N3) |
-| — | `services/outbreak-aggregator` | Regional outbreak alerts (N2) |
-| — | `services/land-plot-api` | Farmer land plot mapping |
-| — | `services/soil-test-api` | DIY soil testing |
+| Layer | Service | Port | Purpose |
+|---|---|---|---|
+| L0 | `identity-api` | 3004 | Farmer registration, hashing, and consent |
+| L1 | `land-plot-api` | 3005 | GeoJSON parcel boundaries & area calculations |
+| L2a | `rules-engine` | 3006 | Pure deterministic agronomic decision rules (N1) |
+| L2b | `advisory-api` | 3002 | Narrative explanation & recommendations |
+| L3 | `data-aggregator` | 3001 | ISRIC SoilGrids, Open-Meteo, Sentinel-2 cache |
+| L4 | `dpi-gateway` | 3000 | Public DPI API gateway & Swagger docs |
+| N2 | `outbreak-aggregator` | 3007 | Spatial clustering & regional outbreak alerts |
+| N3 | `vision-api` | 3003 | Gemini Vision diagnosis + KVK human escalation |
+| M15 | `soil-test-api` | 3008 | DIY soil testing module consuming rules engine |
+| UI | `apps/web` | 3010 | Next.js 16 responsive green-themed frontend |
 
-## Novelty & Innovation
+---
 
-- **N1 — Deterministic Rules Engine**: The LLM never decides agronomy — it only communicates a result computed by rules we can show you.
-- **N2 — Regional Outbreak Signal**: Aggregated, geotagged diagnosis events trigger outbreak alerts for district agri-offices.
-- **N3 — Confidence-Gated Escalation**: Low-confidence diagnoses explicitly flag `escalate_to_extension_officer: true`.
-
-## API Documentation
-
-Live Swagger UI available at `http://localhost:3000/docs` when running `dpi-gateway`.
-
-Full OpenAPI 3.0 spec: [`docs/openapi.yaml`](docs/openapi.yaml)
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React (Next.js PWA) + Tailwind CSS |
-| Rules Engine | Plain TypeScript/Node functions, unit-tested |
-| Core AI | Gemini 2.x Flash API |
-| Voice | Google Cloud Speech-to-Text & Text-to-Speech |
-| Earth Observation | Google Earth Engine / Sentinel-2 |
-| Soil Chemistry | ISRIC SoilGrids REST API |
-| Weather | OpenWeather / IMD Hyperlocal API |
-| Backend | Google Cloud Run + Cloud Functions |
-| Data & Cache | Cloud Firestore + Redis |
-
-## Environment Variables
-
-See [`.env.example`](.env.example) for all required configuration.
-
-## Team
-
-HarvestNet — built by HackOps4G.
-
-## Status
-
-In development for hackathon submission — deadline **Aug 24, 2026**.
-
-## License
-
-MIT
+## 📜 License
+MIT License.
