@@ -1,20 +1,26 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Globe, Ruler, Bell, Shield, Key, LogOut, ChevronRight } from "lucide-react";
+import { Globe, Ruler, Bell, Shield, Key, LogOut, ChevronRight, Sun, Moon, Sparkles } from "lucide-react";
 import PageShell from "@/app/components/common/PageShell";
 import LanguageSelector from "@/app/components/common/LanguageSelector";
 import { useLanguage } from "@/hooks/useLanguage";
 import { useAuth } from "@/hooks/useAuth";
+import { useTheme } from "@/hooks/useTheme";
 
 export default function SettingsPage() {
   const router = useRouter();
   const { t } = useLanguage();
   const { logout } = useAuth();
+  const { theme, setTheme } = useTheme();
 
   const handleLogout = () => {
     logout();
-    router.push("/?auth=true");
+    if (typeof window !== "undefined") {
+      window.location.href = "/?auth=true";
+    } else {
+      router.push("/?auth=true");
+    }
   };
 
   return (
@@ -23,7 +29,43 @@ export default function SettingsPage() {
       subtitle="Application preferences, localization & data security."
     >
       <div className="settings-human-layout">
-        {/* 1. General Preferences Section */}
+        {/* 1. Appearance Section */}
+        <section className="settings-section">
+          <h2 className="app-section-title">Appearance</h2>
+
+          <div className="settings-flat-group">
+            <div className="settings-flat-row">
+              <div className="settings-row-text">
+                <strong className="settings-row-title">Theme</strong>
+                <span className="settings-row-sub">Choose between Light and Dark interface appearance</span>
+              </div>
+              <div className="theme-toggle-container">
+                <button
+                  type="button"
+                  className={`theme-pill-btn ${theme === "light" ? "active" : ""}`}
+                  onClick={() => setTheme("light")}
+                  aria-pressed={theme === "light"}
+                >
+                  <Sun size={15} />
+                  <span>Light</span>
+                </button>
+                <button
+                  type="button"
+                  className={`theme-pill-btn ${theme === "dark" ? "active" : ""}`}
+                  onClick={() => setTheme("dark")}
+                  aria-pressed={theme === "dark"}
+                >
+                  <Moon size={15} />
+                  <span>Dark</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="settings-section-divider" />
+
+        {/* 2. General Preferences Section */}
         <section className="settings-section">
           <h2 className="app-section-title">Preferences</h2>
 

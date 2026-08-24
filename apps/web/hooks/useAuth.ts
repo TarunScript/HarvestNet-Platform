@@ -25,7 +25,7 @@ export function useAuth() {
   useEffect(() => {
     refreshUser();
 
-    // Listen for storage events (e.g. multi-tab or local updates)
+    // Listen for storage events (e.g. multi-tab or local updates) and same-tab auth changes
     const handleStorage = (e: StorageEvent) => {
       if (
         e.key === "harvestnet_mock_session" ||
@@ -35,8 +35,18 @@ export function useAuth() {
         refreshUser();
       }
     };
+
+    const handleAuthChange = () => {
+      refreshUser();
+    };
+
     window.addEventListener("storage", handleStorage);
-    return () => window.removeEventListener("storage", handleStorage);
+    window.addEventListener("harvestnet_auth_change", handleAuthChange);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("harvestnet_auth_change", handleAuthChange);
+    };
   }, [refreshUser]);
 
   const login = useCallback((data: { phoneOrEmail: string; password?: string; name?: string; country?: string }) => {

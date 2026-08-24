@@ -62,7 +62,6 @@ export default function PageShell({
         </div>
 
         <div className="app-topbar-right">
-          <LanguageSelector variant="pill" />
           <Link href="/account" className="app-user-avatar-btn" title={t("account_title")}>
             <span>{initials}</span>
           </Link>

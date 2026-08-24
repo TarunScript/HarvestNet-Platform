@@ -464,18 +464,6 @@ export default function FieldManagementModal({
                   boundary={activePlot.raw?.boundary}
                   fieldName={activePlot.name}
                 />
-                <button
-                  type="button"
-                  className="field-preview-edit-btn"
-                  onClick={() => {
-                    onClose();
-                    onEditBoundary(activePlot);
-                  }}
-                  title="Manage Boundary on Interactive Map"
-                >
-                  <Layers size={14} />
-                  <span>Manage Boundary</span>
-                </button>
               </div>
 
               {/* Lower Half: Properties & Details */}
@@ -537,24 +525,12 @@ export default function FieldManagementModal({
                 )}
               </div>
 
-              {/* Actions: Manage Boundary, Edit Properties & Delete Land */}
+              {/* Actions: Edit Properties & Delete Land */}
               <div className="field-detail-actions">
                 <button
                   type="button"
                   className="field-edit-props-btn"
                   style={{ background: "#111827", color: "#ffffff", borderColor: "#111827" }}
-                  onClick={() => {
-                    onClose();
-                    onEditBoundary(activePlot);
-                  }}
-                >
-                  <Layers size={15} />
-                  <span>Manage Boundary</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="field-edit-props-btn"
                   onClick={handleOpenEditProperties}
                 >
                   <Edit3 size={15} />

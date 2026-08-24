@@ -160,6 +160,7 @@ export const mockAuthService = {
     if (typeof window !== "undefined") {
       localStorage.removeItem(STORAGE_LOGGED_OUT_KEY);
       localStorage.setItem(STORAGE_SESSION_KEY, user.id);
+      window.dispatchEvent(new Event("harvestnet_auth_change"));
     }
 
     return user;
@@ -236,6 +237,7 @@ export const mockAuthService = {
     if (typeof window !== "undefined") {
       localStorage.removeItem(STORAGE_LOGGED_OUT_KEY);
       localStorage.setItem(STORAGE_SESSION_KEY, newUser.id);
+      window.dispatchEvent(new Event("harvestnet_auth_change"));
     }
 
     return newUser;
@@ -248,6 +250,7 @@ export const mockAuthService = {
     if (typeof window === "undefined") return;
     localStorage.removeItem(STORAGE_SESSION_KEY);
     localStorage.setItem(STORAGE_LOGGED_OUT_KEY, "true");
+    window.dispatchEvent(new Event("harvestnet_auth_change"));
   },
 
   /**
@@ -271,6 +274,7 @@ export const mockAuthService = {
     if (typeof window !== "undefined") {
       localStorage.setItem(STORAGE_SESSION_KEY, updated.id);
       localStorage.removeItem(STORAGE_LOGGED_OUT_KEY);
+      window.dispatchEvent(new Event("harvestnet_auth_change"));
     }
     return updated;
   },

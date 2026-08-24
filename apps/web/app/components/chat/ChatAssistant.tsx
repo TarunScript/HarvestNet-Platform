@@ -76,11 +76,11 @@ export default function ChatAssistant({
       const text = input.trim();
       setInput("");
       setIsListening(false);
+      setHasSentFirstMessage(true);
       if (textareaRef.current) {
         textareaRef.current.style.height = "auto";
       }
 
-      setHasSentFirstMessage(true);
       onSendMessage(text);
 
       if (!isExpanded) {
@@ -260,23 +260,23 @@ export default function ChatAssistant({
               {/* Left: + Attachment Menu */}
               <AttachmentMenu onImageSelected={handleSendImage} />
 
-                {/* Center: Dynamic Auto-Growing Textarea */}
-                <textarea
-                  ref={textareaRef}
-                  rows={1}
-                  className="chat-composer-textarea"
-                  placeholder={placeholderText}
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  onFocus={() => {
-                    setIsFocused(true);
-                    if (hasSentFirstMessage && !isExpanded) {
-                      onToggleExpand();
-                    }
-                  }}
-                  onBlur={() => setIsFocused(false)}
-                />
+              {/* Center: Dynamic Auto-Growing Textarea */}
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                className="chat-composer-textarea"
+                placeholder={placeholderText}
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={handleKeyDown}
+                onFocus={() => {
+                  setIsFocused(true);
+                  if (hasSentFirstMessage && !isExpanded) {
+                    onToggleExpand();
+                  }
+                }}
+                onBlur={() => setIsFocused(false)}
+              />
 
                 {/* Right: Send or Voice Button */}
                 <div className="chat-composer-right-actions">

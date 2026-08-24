@@ -5075,8 +5075,9 @@ html, body {
    HUMAN-DESIGNED GLOBAL DESIGN SYSTEM (CALM, INTENTIONAL, HIERARCHICAL)
    ═══════════════════════════════════════════════════════════════════ */
 
-/* ── 0. Global Design Tokens ── */
-:root {
+/* ── 0. Global Design Tokens (Light Default) ── */
+:root,
+[data-theme="light"] {
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -5097,10 +5098,11 @@ html, body {
   --surface-card: #ffffff;
   --surface-subtle: #f4f5f7;
   --surface-hover: #f1f2f5;
+  --surface-elevated: #ffffff;
 
   --text-primary: #111827;
   --text-secondary: #4b5563;
-  --text-muted: #8c93a0;
+  --text-muted: #6b7280;
   --text-micro: #9ca3af;
 
   --border-hairline: #f0f1f3;
@@ -5116,6 +5118,35 @@ html, body {
 
   --red-accent: #dc2626;
   --red-tint: #fef2f2;
+}
+
+/* ── Restrained Dark Theme Design Tokens ── */
+[data-theme="dark"],
+.dark {
+  --surface-page: #0f172a;
+  --surface-card: #1e293b;
+  --surface-subtle: #182234;
+  --surface-hover: #26354a;
+  --surface-elevated: #1e293b;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-micro: #64748b;
+
+  --border-hairline: #1e293b;
+  --border-subtle: #334155;
+  --border-focus: #38bdf8;
+
+  --green-accent: #22c55e;
+  --green-tint: rgba(34, 197, 94, 0.16);
+  --green-border: rgba(34, 197, 94, 0.32);
+
+  --yellow-accent: #eab308;
+  --yellow-tint: rgba(234, 179, 8, 0.16);
+
+  --red-accent: #ef4444;
+  --red-tint: rgba(239, 68, 68, 0.16);
 }
 
 /* ── 1. Page Root & Sticky Minimal Topbar ── */
@@ -7930,4 +7961,683 @@ html, body {
   gap: 16px;
 }
 
+/* ════════════════════════════════════════════════════════════════
+   GEO-LOCKED MAP WEATHER ELEMENT (TOPMOST ENVIRONMENTAL LAYER)
+   ════════════════════════════════════════════════════════════════ */
+.map-environmental-weather-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+  overflow: visible;
+}
+
+.geo-weather-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: auto;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.geo-weather-marker-container {
+  background: transparent !important;
+  border: none !important;
+  overflow: visible !important;
+}
+
+.geo-weather-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: auto;
+  user-select: none;
+  cursor: pointer;
+}
+
+/* 1. Default State: Pure Large Custom SVG/CSS Vector Shape (No Circle, No Background Box) */
+.geo-weather-trigger-btn {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  outline: none !important;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1), filter 220ms ease;
+  user-select: none;
+  position: relative;
+  z-index: 10;
+}
+
+.geo-weather-trigger-btn:hover {
+  transform: scale(1.06);
+}
+
+.geo-weather-root.is-expanded .geo-weather-trigger-btn {
+  transform: scale(1.08);
+  filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.45));
+}
+
+.geo-weather-svg-shape {
+  overflow: visible;
+  display: block;
+}
+
+/* Subtle State Accents (Requirement #8) */
+.geo-weather-trigger-btn.alert-rain {
+  filter: drop-shadow(0 4px 12px rgba(56, 189, 248, 0.4));
+}
+
+.geo-weather-trigger-btn.alert-heat {
+  filter: drop-shadow(0 4px 14px rgba(249, 115, 22, 0.45));
+}
+
+.geo-weather-trigger-btn.alert-storm {
+  filter: drop-shadow(0 4px 14px rgba(239, 68, 68, 0.45));
+}
+
+.geo-weather-trigger-btn.alert-normal {
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.18));
+}
+
+/* 2. Expanded State: Compact Weather Card Floating Above the Vector Cluster */
+.geo-weather-expanded-card {
+  position: absolute;
+  bottom: 88px;
+  left: 50%;
+  transform: translateX(-50%) translateY(8px) scale(0.92);
+  width: 195px;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(229, 231, 235, 0.9);
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.08);
+  padding: 11px 15px;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 220ms ease;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.geo-weather-root.is-expanded .geo-weather-expanded-card {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+/* Little triangle stem pointing down to the weather vector */
+.geo-weather-expanded-card::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 10px;
+  height: 10px;
+  background: #ffffff;
+  border-right: 1px solid rgba(229, 231, 235, 0.9);
+  border-bottom: 1px solid rgba(229, 231, 235, 0.9);
+}
+
+.geo-weather-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 6px;
+}
+
+.geo-weather-card-temp-group {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.geo-weather-card-temp {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.geo-weather-card-condition {
+  font-size: 11.5px;
+  font-weight: 550;
+  color: #4b5563;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.geo-weather-card-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.geo-weather-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #64748b;
+  line-height: 1.3;
+}
+
+.geo-weather-stat-row strong {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ATMOSPHERIC CLOUD SHADOW & REAL-TIME DRIFT ANIMATIONS
+   ════════════════════════════════════════════════════════════════ */
+@keyframes cloudAtmosphericDrift {
+  0% {
+    transform: translate(calc(var(--drift-x, 8px) * -0.5), calc(var(--drift-y, 6px) * -0.5));
+  }
+  100% {
+    transform: translate(calc(var(--drift-x, 8px) * 0.5), calc(var(--drift-y, 6px) * 0.5));
+  }
+}
+
+@keyframes cloudShadowDrift {
+  0% {
+    transform: translate(calc(var(--drift-x, 6px) * -0.5), calc(var(--drift-y, 5px) * -0.5)) scale(0.96);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate(calc(var(--drift-x, 6px) * 0.5), calc(var(--drift-y, 5px) * 0.5)) scale(1.04);
+    opacity: 0.95;
+  }
+}
+
+@keyframes rainStreakGently {
+  0% {
+    stroke-dashoffset: 20;
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.35;
+  }
+}
+
+.geo-cloud-shadow-container {
+  background: transparent !important;
+  border: none !important;
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+.geo-cloud-shadow-root {
+  pointer-events: none !important;
+  user-select: none !important;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: blur(6px);
+  will-change: transform, opacity;
+}
+
+.geo-cloud-shadow-svg {
+  animation: cloudShadowDrift 6.5s ease-in-out infinite alternate;
+}
+
+.geo-weather-atmospheric-body {
+  animation: cloudAtmosphericDrift 6.5s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.geo-rain-streak {
+  animation: rainStreakGently 1.4s linear infinite;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   1. APPEARANCE SWITCHER STYLES (LIGHT / DARK)
+   ════════════════════════════════════════════════════════════════ */
+.theme-toggle-container {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-subtle);
+  padding: 3px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle);
+  gap: 2px;
+}
+
+.theme-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 140ms ease;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.theme-pill-btn:hover {
+  color: var(--text-primary);
+}
+
+.theme-pill-btn.active {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  font-weight: 600;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   2. MASCOT IN REAL-TIME ENVIRONMENT OVERLAY
+   ════════════════════════════════════════════════════════════════ */
+.geo-weather-card-mascot-group,
+.geo-weather-card-temp-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.geo-weather-mascot-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.geo-weather-mascot-svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+/* ── Chat Composer Box Base ── */
+.chat-composer-box {
+  position: relative;
+  background: var(--surface-card, #ffffff);
+  border: 1.5px solid var(--border-subtle, #e5e7eb);
+  border-radius: 28px;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   4. COMPREHENSIVE RESTRAINED DARK THEME STYLES
+   ════════════════════════════════════════════════════════════════ */
+[data-theme="dark"],
+.dark {
+  color-scheme: dark;
+}
+
+/* ── Topbar & Brand ── */
+[data-theme="dark"] .app-page-topbar,
+.dark .app-page-topbar {
+  background: rgba(15, 23, 42, 0.94);
+  border-bottom-color: var(--border-subtle);
+}
+
+[data-theme="dark"] .brand-title-text,
+.dark .brand-title-text,
+[data-theme="dark"] .app-page-title,
+.dark .app-page-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .app-page-subtitle,
+.dark .app-page-subtitle {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .app-back-btn,
+.dark .app-back-btn {
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .app-back-btn:hover,
+.dark .app-back-btn:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .app-user-avatar-btn,
+.dark .app-user-avatar-btn {
+  background: #334155;
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* ── Settings & Preferences Group ── */
+[data-theme="dark"] .settings-flat-group,
+.dark .settings-flat-group {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .settings-flat-row,
+.dark .settings-flat-row {
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .settings-row-title,
+.dark .settings-row-title {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .settings-row-sub,
+.dark .settings-row-sub {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .settings-badge,
+.dark .settings-badge {
+  background: #0f172a;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .settings-section-divider,
+.dark .settings-section-divider {
+  background: #334155;
+}
+
+/* ── Floating Map Controls & Pills ── */
+[data-theme="dark"] .gemini-float-btn,
+.dark .gemini-float-btn {
+  background: rgba(30, 41, 59, 0.94);
+  border-color: #334155;
+  color: #f8fafc;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .gemini-float-btn:hover,
+.dark .gemini-float-btn:hover {
+  background: #334155;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .gemini-float-field-pill,
+.dark .gemini-float-field-pill {
+  background: rgba(30, 41, 59, 0.94);
+  border-color: #334155;
+  color: #f8fafc;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .field-switcher-dropdown,
+.dark .field-switcher-dropdown {
+  background: #1e293b;
+  border-color: #334155;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme="dark"] .dropdown-field-item,
+.dark .dropdown-field-item {
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .dropdown-field-item:hover,
+.dark .dropdown-field-item:hover {
+  background: #334155;
+}
+
+[data-theme="dark"] .dropdown-field-item strong,
+.dark .dropdown-field-item strong {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .dropdown-field-item .field-location-text,
+.dark .dropdown-field-item .field-location-text {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .map-round-btn,
+.dark .map-round-btn {
+  background: rgba(30, 41, 59, 0.94);
+  border-color: #334155;
+  color: #f8fafc;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .map-round-btn:hover,
+.dark .map-round-btn:hover {
+  background: #334155;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .google-layer-btn,
+.dark .google-layer-btn {
+  background: rgba(30, 41, 59, 0.94);
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .google-layer-label,
+.dark .google-layer-label {
+  color: #f8fafc;
+}
+
+/* ── SecondaryMenu (Left Navigation Drawer) ── */
+[data-theme="dark"] .gemini-menu-sidebar,
+.dark .gemini-menu-sidebar {
+  background: #0f172a;
+  border-right-color: #334155;
+}
+
+[data-theme="dark"] .gemini-nav-row,
+.dark .gemini-nav-row {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .gemini-nav-row:hover,
+.dark .gemini-nav-row:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .gemini-nav-row.active,
+.dark .gemini-nav-row.active {
+  background: #1e293b;
+  color: #38bdf8;
+}
+
+[data-theme="dark"] .gemini-menu-header,
+.dark .gemini-menu-header {
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .gemini-menu-footer,
+.dark .gemini-menu-footer {
+  border-top-color: #334155;
+}
+
+[data-theme="dark"] .session-item,
+.dark .session-item {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .session-item:hover,
+.dark .session-item:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .session-item.active,
+.dark .session-item.active {
+  background: #1e293b;
+  color: #38bdf8;
+}
+
+/* ── Chat Bottom Sheet & Composer ── */
+[data-theme="dark"] .chat-bottom-sheet,
+.dark .chat-bottom-sheet {
+  background: #0f172a;
+}
+
+[data-theme="dark"] .sheet-header,
+.dark .sheet-header {
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .sheet-pill-handle,
+.dark .sheet-pill-handle {
+  background: #475569;
+}
+
+[data-theme="dark"] .sheet-field-pill,
+.dark .sheet-field-pill {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .sheet-field-dropdown,
+.dark .sheet-field-dropdown {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .chat-composer-box,
+.dark .chat-composer-box {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .chat-composer-textarea,
+.dark .chat-composer-textarea {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .chat-composer-textarea::placeholder,
+.dark .chat-composer-textarea::placeholder {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .chat-voice-action-btn,
+.dark .chat-voice-action-btn {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .chat-voice-action-btn:hover,
+.dark .chat-voice-action-btn:hover {
+  color: #f8fafc;
+  background: #334155;
+}
+
+[data-theme="dark"] .chat-attach-btn,
+.dark .chat-attach-btn {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .chat-attach-btn:hover,
+.dark .chat-attach-btn:hover {
+  color: #f8fafc;
+  background: #334155;
+}
+
+[data-theme="dark"] .chat-msg-bubble-user,
+.dark .chat-msg-bubble-user {
+  background: #334155;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .chat-msg-bubble-assistant,
+.dark .chat-msg-bubble-assistant {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .chat-suggestion-chip,
+.dark .chat-suggestion-chip {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .chat-suggestion-chip:hover,
+.dark .chat-suggestion-chip:hover {
+  background: #334155;
+  color: #f8fafc;
+}
+
+/* ── Geo-Weather Expanded Card ── */
+[data-theme="dark"] .geo-weather-expanded-card,
+.dark .geo-weather-expanded-card {
+  background: rgba(30, 41, 59, 0.98);
+  border-color: rgba(51, 65, 85, 0.9);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .geo-weather-expanded-card::after,
+.dark .geo-weather-expanded-card::after {
+  background: #1e293b;
+  border-right: 1px solid rgba(51, 65, 85, 0.9);
+  border-bottom: 1px solid rgba(51, 65, 85, 0.9);
+}
+
+[data-theme="dark"] .geo-weather-card-top,
+.dark .geo-weather-card-top {
+  border-bottom-color: #334155;
+}
+
+[data-theme="dark"] .geo-weather-card-temp,
+.dark .geo-weather-card-temp {
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .geo-weather-card-condition,
+.dark .geo-weather-card-condition {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .geo-weather-stat-row,
+.dark .geo-weather-stat-row {
+  color: #94a3b8;
+}
+
+[data-theme="dark"] .geo-weather-stat-row strong,
+.dark .geo-weather-stat-row strong {
+  color: #f1f5f9;
+}
+
+/* ── Cards & Surfaces across all App Pages ── */
+[data-theme="dark"] .advisory-result-card,
+.dark .advisory-result-card,
+[data-theme="dark"] .field-item-card,
+.dark .field-item-card,
+[data-theme="dark"] .soil-card,
+.dark .soil-card,
+[data-theme="dark"] .weather-day-card,
+.dark .weather-day-card,
+[data-theme="dark"] .alert-item-card,
+.dark .alert-item-card {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
 

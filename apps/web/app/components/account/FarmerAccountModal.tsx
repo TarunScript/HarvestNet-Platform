@@ -185,6 +185,9 @@ export default function FarmerAccountModal({
               onClick={() => {
                 logout();
                 onClose();
+                if (typeof window !== "undefined") {
+                  window.location.href = "/?auth=true";
+                }
               }}
             >
               <LogOut size={15} />

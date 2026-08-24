@@ -24,7 +24,6 @@ import {
 
 type DIYStep =
   | "overview"
-  | "order_prompt"
   | "order_kit"
   | "order_confirmed"
   | "upload_photo"
@@ -55,6 +54,9 @@ export default function SoilHealthPage() {
   // Selected Field State: null means we are on the initial "LIST OF LANDS" view
   const [selectedPlotId, setSelectedPlotId] = useState<string | null>(null);
   const selectedPlot = plots.find((p) => p.id === selectedPlotId) || null;
+
+  // Target Plot for soil test update (can be chosen during analysis)
+  const [targetPlotId, setTargetPlotId] = useState<string | null>(null);
 
   // DIY Kit & Analysis Workflow State
   const [diyStep, setDiyStep] = useState<DIYStep>("overview");
@@ -107,42 +109,54 @@ export default function SoilHealthPage() {
     },
   });
 
-  // Load persistent DIY orders and metrics for currently selected field
+  // Load persistent global DIY kit order status & field metrics
   useEffect(() => {
     try {
-      if (selectedPlotId) {
-        const savedOrderStatus = localStorage.getItem(
-          `harvestnet_diy_order_${selectedPlotId}`
-        ) as KitOrderStatus;
-        if (savedOrderStatus) {
-          setOrderStatus(savedOrderStatus);
-        } else {
-          setOrderStatus("none");
+      // 1. Global farmer kit order status
+      const savedGlobalOrder = localStorage.getItem("harvestnet_global_diy_order") as KitOrderStatus;
+      if (savedGlobalOrder) {
+        setOrderStatus(savedGlobalOrder);
+      } else {
+        // Check fallback from any individual plot
+        let foundStatus: KitOrderStatus = "none";
+        for (const p of plots) {
+          const plotOrder = localStorage.getItem(`harvestnet_diy_order_${p.id}`) as KitOrderStatus;
+          if (plotOrder && plotOrder !== "none") {
+            foundStatus = plotOrder;
+            break;
+          }
         }
-
-        const savedMetrics = localStorage.getItem(
-          `harvestnet_soil_metrics_${selectedPlotId}`
-        );
-        if (savedMetrics) {
-          const parsed = JSON.parse(savedMetrics);
-          setFieldMetrics((prev) => ({ ...prev, [selectedPlotId]: parsed }));
-        }
+        setOrderStatus(foundStatus);
       }
+
+      // 2. Field-specific metrics for all plots
+      plots.forEach((p) => {
+        const savedMetrics = localStorage.getItem(`harvestnet_soil_metrics_${p.id}`);
+        if (savedMetrics) {
+          try {
+            const parsed = JSON.parse(savedMetrics);
+            setFieldMetrics((prev) => ({ ...prev, [p.id]: parsed }));
+          } catch (e) {}
+        }
+      });
     } catch (e) {
       console.warn("Error loading soil storage:", e);
     }
-  }, [selectedPlotId]);
+  }, [plots]);
 
   // Set default address when plot is selected
   useEffect(() => {
-    if (selectedPlot) {
+    const target = selectedPlot || plots[0];
+    if (target) {
       const loc =
-        selectedPlot.locationName ||
-        selectedPlot.raw?.location_name ||
+        target.locationName ||
+        target.raw?.location_name ||
         "Bengaluru, Karnataka";
       setDeliveryAddress(`Village Farmstead, Sector 4, ${loc}`);
+    } else {
+      setDeliveryAddress("Village Farmstead, Sector 4, Bengaluru, Karnataka");
     }
-  }, [selectedPlot]);
+  }, [selectedPlot, plots]);
 
   // Current field's active metrics
   const activeMetrics: CustomSoilMetrics =
@@ -159,15 +173,13 @@ export default function SoilHealthPage() {
       temperature: "24°C",
     };
 
-  // ── Handler: Place Order ──
+  // ── Handler: Place Global DIY Kit Order ──
   const handlePlaceOrder = () => {
     setIsPlacingOrder(true);
     setTimeout(() => {
       setIsPlacingOrder(false);
       setOrderStatus("ordered");
-      if (selectedPlotId) {
-        localStorage.setItem(`harvestnet_diy_order_${selectedPlotId}`, "ordered");
-      }
+      localStorage.setItem("harvestnet_global_diy_order", "ordered");
       setDiyStep("order_confirmed");
     }, 500);
   };
@@ -198,9 +210,12 @@ export default function SoilHealthPage() {
     }, 1200);
   };
 
-  // ── Handler: Confirm & Update Selected Field ──
+  // ── Handler: Confirm & Update Chosen Field ──
   const handleConfirmUpdateField = () => {
-    if (!selectedPlotId) return;
+    const chosenId = targetPlotId || selectedPlotId || plots[0]?.id;
+    if (!chosenId) return;
+
+    const chosenPlot = plots.find((p) => p.id === chosenId);
 
     const newMetrics: CustomSoilMetrics = {
       ph: 6.5,
@@ -217,20 +232,22 @@ export default function SoilHealthPage() {
       testTimestamp: new Date().toLocaleDateString(),
     };
 
-    setFieldMetrics((prev) => ({ ...prev, [selectedPlotId]: newMetrics }));
+    setFieldMetrics((prev) => ({ ...prev, [chosenId]: newMetrics }));
     localStorage.setItem(
-      `harvestnet_soil_metrics_${selectedPlotId}`,
+      `harvestnet_soil_metrics_${chosenId}`,
       JSON.stringify(newMetrics)
     );
-    localStorage.setItem(`harvestnet_diy_order_${selectedPlotId}`, "ready");
+
+    // Save global order status as ready
+    localStorage.setItem("harvestnet_global_diy_order", "ready");
     setOrderStatus("ready");
 
     // Update plot canonical data
-    updatePlot(selectedPlotId, {
+    updatePlot(chosenId, {
       raw: {
-        ...selectedPlot?.raw,
+        ...chosenPlot?.raw,
         spatial_snapshot: {
-          ...selectedPlot?.raw?.spatial_snapshot,
+          ...chosenPlot?.raw?.spatial_snapshot,
           soil_metrics: {
             ph_level: 6.5,
             organic_carbon_percentage: 1.2,
@@ -240,151 +257,108 @@ export default function SoilHealthPage() {
       },
     });
 
+    setSelectedPlotId(chosenId);
     setIsSuccessPillVisible(true);
     setTimeout(() => setIsSuccessPillVisible(false), 4000);
     setDiyStep("overview");
   };
 
-  // Contextual Mascot Message depending on Order & Analysis State
-  const getMascotMessage = () => {
-    if (orderStatus === "none") {
-      return t("soil_mascot_no_order");
-    }
-    if (orderStatus === "ordered") {
-      return t("soil_mascot_ordered");
-    }
-    return t("soil_mascot_ready");
-  };
-
   // ══════════════════════════════════════════════════════════════
-  // VIEW 1: INITIAL LIST OF LANDS (ONLY Name & Location)
+  // VIEW 1: INITIAL LIST OF LANDS + DIRECT DIY ACTION
   // ══════════════════════════════════════════════════════════════
-  if (!selectedPlot) {
+  if (!selectedPlot && diyStep === "overview") {
     return (
       <PageShell
         title={t("soil_health_title")}
         subtitle={t("soil_select_land_sub")}
       >
-        {/* Prominent DIY Soil Health Quick Banner */}
-        <div
-          className="soil-diy-quick-banner"
-          onClick={() => {
-            if (plots.length > 0) {
-              setSelectedPlotId(plots[0].id);
-              setDiyStep("overview");
-            }
-          }}
-        >
-          <div className="soil-diy-banner-left">
-            <FlaskConical size={24} className="soil-diy-banner-icon" />
-            <div>
-              <strong>{t("soil_diy_section_title")}</strong>
-              <span>{t("soil_diy_section_desc")}</span>
+        <div className="soil-lands-page-container">
+          <div className="app-section-title" style={{ fontSize: 13, textTransform: "uppercase", letterSpacing: "0.05em", color: "#6b7280", marginBottom: 10 }}>
+            {t("land_my_fields")}
+          </div>
+
+          <div className="soil-lands-list">
+            {plots.map((p) => {
+              const loc =
+                p.locationName || p.raw?.location_name || "Bengaluru, Karnataka";
+              return (
+                <div
+                  key={p.id}
+                  className="soil-land-row"
+                  onClick={() => {
+                    setSelectedPlotId(p.id);
+                    setDiyStep("overview");
+                  }}
+                >
+                  <div className="soil-land-info">
+                    <strong className="soil-land-name">{p.name}</strong>
+                    <span className="soil-land-location">{loc}</span>
+                  </div>
+                  <ChevronRight size={17} className="soil-land-chevron" />
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Minimal DIY Soil Health Kit Section on Main Page */}
+          <div style={{ marginTop: 28, paddingTop: 20, borderTop: "1px solid var(--border-hairline, #f0f1f3)" }}>
+            <div className="soil-order-box">
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
+                {orderStatus === "none" ? (
+                  <Package size={20} color="#166534" />
+                ) : (
+                  <FlaskConical size={20} color="#166534" />
+                )}
+                <strong style={{ fontSize: 16, color: "#111827" }}>
+                  {orderStatus === "none" ? t("soil_order_screen_title") : t("soil_diy_section_title")}
+                </strong>
+              </div>
+
+              <p style={{ fontSize: 13.5, color: "#4b5563", margin: "0 0 16px 0", lineHeight: 1.5 }}>
+                {orderStatus === "none"
+                  ? "Check your soil with our at-home testing kit."
+                  : t("soil_upload_desc")}
+              </p>
+
+              {orderStatus === "none" ? (
+                <button
+                  type="button"
+                  className="app-btn-primary"
+                  onClick={() => {
+                    setDiyStep("order_kit");
+                  }}
+                >
+                  <Package size={16} />
+                  <span>{t("soil_order_kit_btn")}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="app-btn-primary"
+                  onClick={() => {
+                    setTargetPlotId(plots[0]?.id || null);
+                    setDiyStep("upload_photo");
+                  }}
+                >
+                  <Camera size={16} />
+                  <span>Test your soil</span>
+                </button>
+              )}
             </div>
           </div>
-          <button type="button" className="soil-diy-banner-btn">
-            <span>{t("soil_order_kit_btn")}</span>
-            <ChevronRight size={15} />
-          </button>
-        </div>
-
-        <div className="soil-lands-list">
-          {plots.map((p) => {
-            const loc =
-              p.locationName || p.raw?.location_name || "Bengaluru, Karnataka";
-            return (
-              <div
-                key={p.id}
-                className="soil-land-row"
-                onClick={() => {
-                  setSelectedPlotId(p.id);
-                  setDiyStep("overview");
-                }}
-              >
-                <div className="soil-land-info">
-                  <strong className="soil-land-name">{p.name}</strong>
-                  <span className="soil-land-location">{loc}</span>
-                </div>
-                <ChevronRight size={17} className="soil-land-chevron" />
-              </div>
-            );
-          })}
         </div>
       </PageShell>
     );
   }
 
   // ══════════════════════════════════════════════════════════════
-  // VIEW 2A: STATE A — NO DIY KIT ORDER PROMPT
-  // ══════════════════════════════════════════════════════════════
-  if (diyStep === "order_prompt") {
-    return (
-      <PageShell
-        title={t("soil_diy_section_title")}
-        subtitle={selectedPlot.name}
-        action={
-          <button
-            type="button"
-            className="app-btn-secondary"
-            onClick={() => setDiyStep("overview")}
-          >
-            <ArrowLeft size={14} />
-            <span>{t("back")}</span>
-          </button>
-        }
-      >
-        <div className="soil-order-box" style={{ textAlign: "center", padding: "28px 20px" }}>
-          {/* Mascot relative to current action (Requirement #20) */}
-          <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
-            <FarmMascot
-              expression="guiding"
-              size={56}
-              speechText={t("soil_mascot_no_order")}
-              speechPosition="right"
-            />
-          </div>
-
-          <h3 style={{ fontSize: 18, fontWeight: 600, color: "#111827", margin: "0 0 6px 0" }}>
-            {t("soil_diy_section_title")}
-          </h3>
-          <p style={{ fontSize: 14, color: "#4b5563", margin: "0 0 22px 0", lineHeight: 1.5 }}>
-            Check your soil health with our simple at-home soil test kit.
-          </p>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 280, margin: "0 auto" }}>
-            <button
-              type="button"
-              className="app-btn-primary"
-              style={{ justifyContent: "center", width: "100%" }}
-              onClick={() => setDiyStep("order_kit")}
-            >
-              <Package size={16} />
-              <span>{t("soil_order_kit_btn")}</span>
-            </button>
-
-            <button
-              type="button"
-              className="app-btn-secondary"
-              style={{ justifyContent: "center", width: "100%" }}
-              onClick={() => setDiyStep("upload_photo")}
-            >
-              <Camera size={16} />
-              <span>{t("soil_have_test_strip")}</span>
-            </button>
-          </div>
-        </div>
-      </PageShell>
-    );
-  }
-
-  // ══════════════════════════════════════════════════════════════
-  // VIEW 2B: ORDER DIY KIT SCREEN
+  // VIEW 2: ORDER DIY KIT SCREEN (GLOBAL TO FARMER)
   // ══════════════════════════════════════════════════════════════
   if (diyStep === "order_kit") {
     return (
       <PageShell
         title={t("soil_order_screen_title")}
-        subtitle={selectedPlot.name}
+        subtitle="Global At-Home Soil Testing Kit"
         action={
           <button
             type="button"
@@ -481,7 +455,7 @@ export default function SoilHealthPage() {
     return (
       <PageShell
         title={t("soil_order_success_title")}
-        subtitle={selectedPlot.name}
+        subtitle="Kit Ordered"
         action={
           <button
             type="button"
@@ -529,9 +503,13 @@ export default function SoilHealthPage() {
             <button
               type="button"
               className="app-btn-primary"
-              onClick={() => setDiyStep("upload_photo")}
+              onClick={() => {
+                setTargetPlotId(plots[0]?.id || null);
+                setDiyStep("upload_photo");
+              }}
             >
-              {t("continue")}
+              <Camera size={16} />
+              <span>Test your soil</span>
             </button>
           </div>
         </div>
@@ -546,7 +524,7 @@ export default function SoilHealthPage() {
     return (
       <PageShell
         title={t("soil_upload_title")}
-        subtitle={selectedPlot.name}
+        subtitle="DIY Soil Testing Strip"
         action={
           <button
             type="button"
@@ -580,7 +558,7 @@ export default function SoilHealthPage() {
             onChange={handleFileUpload}
           />
 
-          {/* Relative Mascot Placement (Requirement #20) */}
+          {/* Relative Mascot Placement */}
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16, background: "#f9fafb", padding: "10px 14px", borderRadius: 12, border: "1px solid #e5e7eb" }}>
             <FarmMascot expression="guiding" size={38} speechPosition="right" />
             <p style={{ margin: 0, fontSize: 13, color: "#374151", lineHeight: 1.4 }}>
@@ -690,13 +668,15 @@ export default function SoilHealthPage() {
   }
 
   // ══════════════════════════════════════════════════════════════
-  // VIEW 5: AI ANALYSIS RESULT SCREEN
+  // VIEW 5: AI ANALYSIS RESULT SCREEN (CHOOSE FIELD TO UPDATE)
   // ══════════════════════════════════════════════════════════════
   if (diyStep === "analyzed_result") {
+    const currentTargetId = targetPlotId || selectedPlotId || plots[0]?.id;
+
     return (
       <PageShell
         title={t("soil_test_results")}
-        subtitle={selectedPlot.name}
+        subtitle="AI Soil Health Analysis"
         action={
           <button
             type="button"
@@ -722,7 +702,7 @@ export default function SoilHealthPage() {
               <strong style={{ fontSize: 15, color: "#111827" }}>
                 {t("soil_test_results")}
               </strong>
-                <div style={{ fontSize: 12.5, color: "#166534", marginTop: 2 }}>
+              <div style={{ fontSize: 12.5, color: "#166534", marginTop: 2 }}>
                 {t("soil_confidence_high")}
               </div>
             </div>
@@ -780,17 +760,43 @@ export default function SoilHealthPage() {
             </div>
           </div>
 
+          {/* Choose field to update (Requirement #4) */}
           <div
             style={{
               background: "#f9fafb",
-              padding: "12px 14px",
-              borderRadius: 10,
-              fontSize: 13,
-              color: "#4b5563",
+              padding: "14px",
+              borderRadius: 12,
+              border: "1px solid #e5e7eb",
+              marginTop: 14,
+              marginBottom: 14,
             }}
           >
-            {t("soil_update_field_prompt_clean")}{" "}
-            <strong>{selectedPlot.name}</strong>
+            <label
+              style={{
+                fontSize: 13,
+                fontWeight: 600,
+                color: "#374151",
+                display: "block",
+                marginBottom: 6,
+              }}
+            >
+              Choose land to update:
+            </label>
+            <select
+              className="app-select"
+              value={currentTargetId || ""}
+              onChange={(e) => setTargetPlotId(e.target.value)}
+              style={{ width: "100%", background: "#ffffff" }}
+            >
+              {plots.map((p) => {
+                const loc = p.locationName || p.raw?.location_name || "Bengaluru, Karnataka";
+                return (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({loc})
+                  </option>
+                );
+              })}
+            </select>
           </div>
 
           <button
@@ -809,6 +815,8 @@ export default function SoilHealthPage() {
   // ══════════════════════════════════════════════════════════════
   // VIEW 6: FIELD DETAIL & SOIL HEALTH PARAMETERS (Upper Map + Lower Params + DIY Action)
   // ══════════════════════════════════════════════════════════════
+  if (!selectedPlot) return null;
+
   const loc =
     selectedPlot.locationName ||
     selectedPlot.raw?.location_name ||
@@ -960,13 +968,25 @@ export default function SoilHealthPage() {
             </p>
           </div>
 
-          {/* DIY Action Buttons - Always directly accessible & clickable */}
+          {/* DIY Action Buttons */}
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 4 }}>
-            {activeMetrics.isUpdated ? (
+            {orderStatus === "none" ? (
               <button
                 type="button"
                 className="app-btn-primary"
-                onClick={() => setDiyStep("upload_photo")}
+                onClick={() => setDiyStep("order_kit")}
+              >
+                <Package size={16} />
+                <span>{t("soil_order_kit_btn")}</span>
+              </button>
+            ) : activeMetrics.isUpdated ? (
+              <button
+                type="button"
+                className="app-btn-primary"
+                onClick={() => {
+                  setTargetPlotId(selectedPlot.id);
+                  setDiyStep("upload_photo");
+                }}
               >
                 <Camera size={16} />
                 <span>{t("soil_test_again")}</span>
@@ -976,15 +996,12 @@ export default function SoilHealthPage() {
                 type="button"
                 className="app-btn-primary"
                 onClick={() => {
-                  if (orderStatus === "none") {
-                    setDiyStep("order_prompt");
-                  } else {
-                    setDiyStep("upload_photo");
-                  }
+                  setTargetPlotId(selectedPlot.id);
+                  setDiyStep("upload_photo");
                 }}
               >
-                <FlaskConical size={16} />
-                <span>{t("soil_diy_action_btn")}</span>
+                <Camera size={16} />
+                <span>Test your soil</span>
               </button>
             )}
           </div>

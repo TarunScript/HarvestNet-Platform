@@ -56,7 +56,11 @@ export default function AccountPage() {
     setIsLoggingOut(true);
     logout();
     setTimeout(() => {
-      router.push("/?auth=true");
+      if (typeof window !== "undefined") {
+        window.location.href = "/?auth=true";
+      } else {
+        router.push("/?auth=true");
+      }
     }, 150);
   };
 

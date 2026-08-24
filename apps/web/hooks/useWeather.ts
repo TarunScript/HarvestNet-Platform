@@ -7,8 +7,12 @@ export interface CurrentWeather {
   temp: number;
   humidity: number;
   wind: number;
+  windDirection: number; // in degrees 0-360
   rainfall: number;
+  cloudCover: number; // percentage 0-100
   condition: string;
+  isDay: boolean;
+  weatherCode: number;
 }
 
 export interface ForecastDay {
@@ -19,15 +23,22 @@ export interface ForecastDay {
   precip: number;
 }
 
-export function useWeather() {
-  const { lat, lng, locationName } = useLocation();
+export function useWeather(fieldLat?: number, fieldLng?: number) {
+  const { lat: defaultLat, lng: defaultLng, locationName } = useLocation();
+  const lat = typeof fieldLat === "number" && !isNaN(fieldLat) ? fieldLat : defaultLat;
+  const lng = typeof fieldLng === "number" && !isNaN(fieldLng) ? fieldLng : defaultLng;
+
   const [loading, setLoading] = useState(true);
   const [current, setCurrent] = useState<CurrentWeather>({
-    temp: 29.5,
+    temp: 28,
     humidity: 65,
     wind: 12,
+    windDirection: 240,
     rainfall: 0,
+    cloudCover: 40,
     condition: "Partly Cloudy",
+    isDay: true,
+    weatherCode: 2,
   });
   const [forecast, setForecast] = useState<ForecastDay[]>([]);
 
@@ -52,16 +63,21 @@ export function useWeather() {
   const fetchLiveWeather = useCallback(async () => {
     setLoading(true);
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,weather_code,cloud_cover,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`;
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
+        const cur = data.current;
         setCurrent({
-          temp: data.current?.temperature_2m ?? 28,
-          humidity: data.current?.relative_humidity_2m ?? 65,
-          wind: data.current?.wind_speed_10m ?? 12,
-          rainfall: data.current?.precipitation ?? 0,
-          condition: getWeatherDesc(data.current?.weather_code),
+          temp: cur?.temperature_2m ?? 28,
+          humidity: cur?.relative_humidity_2m ?? 65,
+          wind: cur?.wind_speed_10m ?? 12,
+          windDirection: cur?.wind_direction_10m ?? 240,
+          rainfall: cur?.precipitation ?? 0,
+          cloudCover: cur?.cloud_cover ?? 40,
+          condition: getWeatherDesc(cur?.weather_code),
+          isDay: cur?.is_day !== undefined ? cur.is_day === 1 : (new Date().getHours() >= 6 && new Date().getHours() < 19),
+          weatherCode: cur?.weather_code ?? 1,
         });
 
         const daily = data.daily;

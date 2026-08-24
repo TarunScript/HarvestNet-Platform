@@ -331,15 +331,6 @@ export default function ManageLandPage() {
           <button
             type="button"
             className="app-btn-primary"
-            onClick={() => handleManageBoundary(activePlot.id)}
-          >
-            <Layers size={15} />
-            <span>Manage Boundary</span>
-          </button>
-
-          <button
-            type="button"
-            className="app-btn-secondary"
             onClick={() => setStep("edit_properties")}
           >
             <Edit3 size={15} />

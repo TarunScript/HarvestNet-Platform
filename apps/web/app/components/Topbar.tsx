@@ -23,8 +23,6 @@ export default function Topbar() {
             {isLocating ? "⏳" : t("continue")}
           </span>
         </button>
-
-        <LanguageSelector variant="pill" />
       </div>
 
       <div className="topbar-right">

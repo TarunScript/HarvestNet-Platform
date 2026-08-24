@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { PlotItem } from "@/lib/types";
 import { Navigation, Plus, Menu, MessageSquare, ChevronDown, Check, Sprout, Layers, User, CloudSun } from "lucide-react";
 import { useLanguage } from "@/hooks/useLanguage";
+import { useWeather, CurrentWeather } from "@/hooks/useWeather";
 
 interface FlatMapProps {
   field: PlotItem | null;
@@ -235,6 +236,425 @@ function getFarZoomCropIconHtml(cropType: string, isSelected: boolean): string {
       filter: drop-shadow(0 3px 6px rgba(0,0,0,0.45));
     ">
       ${pureSvg}
+    </div>
+  `;
+}
+
+function getWindCompass(deg = 0): string {
+  const directions = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+  const index = Math.round(((deg % 360) + 360) % 360 / 22.5) % 16;
+  return directions[index];
+}
+
+// ── Pure Vector Weather Icons (Agricultural Map Integrated Style) ──
+function getVectorWeatherSvg(
+  condType: "sun" | "moon" | "partly_cloudy" | "rain" | "storm" | "wind" | "heat",
+  isMini = false
+): string {
+  if (isMini) {
+    if (condType === "sun") {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
+        <circle cx="12" cy="12" r="5" fill="#f59e0b" />
+        <g stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round">
+          <line x1="12" y1="2" x2="12" y2="4" /><line x1="12" y1="20" x2="12" y2="22" />
+          <line x1="2" y1="12" x2="4" y2="12" /><line x1="20" y1="12" x2="22" y2="12" />
+        </g>
+      </svg>`;
+    }
+    if (condType === "moon") {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
+        <path d="M 16 4 C 10 4 6 9 6 14 C 6 19 10 22 16 22 C 12 20 10 16 10 14 C 10 10 12 6 16 4 Z" fill="#94a3b8" />
+      </svg>`;
+    }
+    if (condType === "rain") {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
+        <path d="M 6 14 C 4 14 2 12 2 10 C 2 8 3.5 6.5 5.5 6.2 C 6.5 3.5 9 2 12 2 C 15.5 2 18 4 18.8 7 C 20.5 7.5 22 9 22 11 C 22 13 20 14 18 14 Z" fill="#64748b" />
+        <line x1="7" y1="17" x2="5" y2="22" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" />
+        <line x1="12" y1="17" x2="10" y2="22" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" />
+        <line x1="17" y1="17" x2="15" y2="22" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" />
+      </svg>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18">
+      <path d="M 6 16 C 4 16 2 14 2 12 C 2 10 3.5 8.5 5.5 8.2 C 6.5 5.5 9 4 12 4 C 15.5 4 18 6 18.8 9 C 20.5 9.5 22 11 22 13 C 22 15 20 16 18 16 Z" fill="#94a3b8" />
+    </svg>`;
+  }
+
+  // ── Cluster of 2–3 Stylized Clouds (Main 100%, Medium 70%, Small 45%) ──
+  if (condType === "partly_cloudy") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100" width="150" height="94" class="geo-weather-svg-shape">
+      <defs>
+        <radialGradient id="sunPartGlowLarge" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="60%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#d97706"/>
+        </radialGradient>
+        <linearGradient id="mainCloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="65%" stop-color="#f1f5f9"/>
+          <stop offset="100%" stop-color="#cbd5e1"/>
+        </linearGradient>
+        <linearGradient id="mediumCloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="70%" stop-color="#f8fafc"/>
+          <stop offset="100%" stop-color="#d1d5db"/>
+        </linearGradient>
+        <linearGradient id="smallCloudGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="100%" stop-color="#e2e8f0"/>
+        </linearGradient>
+        <filter id="clusterSoftShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="4" stdDeviation="4.5" flood-color="rgba(15,23,42,0.24)"/>
+        </filter>
+      </defs>
+
+      <!-- Background Sun Element Peeking Behind Clouds -->
+      <circle cx="58" cy="24" r="16" fill="url(#sunPartGlowLarge)" stroke="#d97706" stroke-width="1.6"/>
+      <g stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" opacity="0.95">
+        <line x1="58" y1="2" x2="58" y2="6" />
+        <line x1="40" y1="12" x2="43" y2="15" />
+        <line x1="76" y1="12" x2="73" y2="15" />
+        <line x1="80" y1="24" x2="76" y2="24" />
+      </g>
+
+      <!-- 1. Medium Cloud (Background / Offset Left) ~70px wide -->
+      <g transform="translate(6, 14) rotate(-3 36 22)" opacity="0.94">
+        <path d="M 18 36 C 10 36 4 30.5 4 23.5 C 4 17.5 9 13 15 12.5 C 18 4.5 25.5 0 34.5 0 C 44.5 0 52.5 6.5 54.5 16 C 60 16.5 64 21 64 26.5 C 64 33 59 36 53 36 Z"
+          fill="url(#mediumCloudGrad)" stroke="#94a3b8" stroke-width="1.8" stroke-linejoin="round" filter="url(#clusterSoftShadow)"/>
+        <path d="M 16 16 C 20 8 26 4 34 4" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.8"/>
+      </g>
+
+      <!-- 2. Small Cloud (Background / Offset Upper Right) ~48px wide -->
+      <g transform="translate(100, 6) rotate(4 24 16)" opacity="0.88">
+        <path d="M 12 26 C 6.5 26 2 22 2 17 C 2 12.5 5.5 9.2 10 8.8 C 12 3 17.5 0 24 0 C 31 0 37 4.5 38.5 11.5 C 42.5 12 45 15.5 45 19.5 C 45 24 41.5 26 37 26 Z"
+          fill="url(#smallCloudGrad)" stroke="#94a3b8" stroke-width="1.5" stroke-linejoin="round" filter="url(#clusterSoftShadow)"/>
+        <path d="M 11 11 C 14 5 18 2 24 2" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.75"/>
+      </g>
+
+      <!-- 3. Main Forefront Cloud (100% scale) ~105px wide -->
+      <g transform="translate(24, 28)">
+        <path d="M 24 58 C 14 58 6 51 6 42 C 6 34 12 28.5 19.5 27.5 C 23 17 32.5 9.5 44 9.5 C 57 9.5 67.5 17.5 70 29.5 C 77.5 30.5 83 36.5 83 44 C 83 52.5 76 58 68.5 58 Z"
+          fill="url(#mainCloudGrad)" stroke="#94a3b8" stroke-width="2.2" stroke-linejoin="round" filter="url(#clusterSoftShadow)"/>
+        <path d="M 23 33 C 27 23 35 16 45 16" stroke="#ffffff" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.9"/>
+        <path d="M 49 17 C 58 19 64 25 66 33" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.75"/>
+      </g>
+    </svg>`;
+  }
+
+  if (condType === "rain") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="150" height="112" class="geo-weather-svg-shape">
+      <defs>
+        <linearGradient id="rainMainGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#94a3b8"/>
+          <stop offset="60%" stop-color="#64748b"/>
+          <stop offset="100%" stop-color="#475569"/>
+        </linearGradient>
+        <linearGradient id="rainMedGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#64748b"/>
+          <stop offset="100%" stop-color="#334155"/>
+        </linearGradient>
+        <filter id="rainClusterShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="4" stdDeviation="4.5" flood-color="rgba(15,23,42,0.3)"/>
+        </filter>
+      </defs>
+
+      <!-- 1. Medium Cloud (Left Offset) -->
+      <g transform="translate(6, 12) rotate(-3 36 22)" opacity="0.92">
+        <path d="M 18 36 C 10 36 4 30.5 4 23.5 C 4 17.5 9 13 15 12.5 C 18 4.5 25.5 0 34.5 0 C 44.5 0 52.5 6.5 54.5 16 C 60 16.5 64 21 64 26.5 C 64 33 59 36 53 36 Z"
+          fill="url(#rainMedGrad)" stroke="#334155" stroke-width="1.8" stroke-linejoin="round" filter="url(#rainClusterShadow)"/>
+        <!-- 2 subtle rain streaks from medium cloud -->
+        <g stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" class="geo-rain-streak" opacity="0.75">
+          <line x1="18" y1="42" x2="12" y2="58" />
+          <line x1="30" y1="42" x2="24" y2="58" />
+        </g>
+      </g>
+
+      <!-- 2. Small Cloud (Right Offset) -->
+      <g transform="translate(100, 6) rotate(4 24 16)" opacity="0.88">
+        <path d="M 12 26 C 6.5 26 2 22 2 17 C 2 12.5 5.5 9.2 10 8.8 C 12 3 17.5 0 24 0 C 31 0 37 4.5 38.5 11.5 C 42.5 12 45 15.5 45 19.5 C 45 24 41.5 26 37 26 Z"
+          fill="url(#rainMedGrad)" stroke="#334155" stroke-width="1.5" stroke-linejoin="round" filter="url(#rainClusterShadow)"/>
+      </g>
+
+      <!-- 3. Main Forefront Rain Cloud -->
+      <g transform="translate(24, 26)">
+        <path d="M 24 56 C 14 56 6 49 6 40 C 6 32 12 26.5 19.5 25.5 C 23 15 32.5 7.5 44 7.5 C 57 7.5 67.5 15.5 70 27.5 C 77.5 28.5 83 34.5 83 42 C 83 50.5 76 56 68.5 56 Z"
+          fill="url(#rainMainGrad)" stroke="#334155" stroke-width="2.2" stroke-linejoin="round" filter="url(#rainClusterShadow)"/>
+        <path d="M 23 31 C 27 21 35 14 45 14" stroke="#cbd5e1" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.7"/>
+        <!-- 5 Angled Rain Vector Streams -->
+        <g stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" class="geo-rain-streak">
+          <line x1="20" y1="64" x2="13" y2="86" />
+          <line x1="32" y1="64" x2="25" y2="86" />
+          <line x1="44" y1="64" x2="37" y2="86" />
+          <line x1="56" y1="64" x2="49" y2="86" />
+          <line x1="68" y1="64" x2="61" y2="86" />
+        </g>
+      </g>
+    </svg>`;
+  }
+
+  if (condType === "storm") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="150" height="112" class="geo-weather-svg-shape">
+      <defs>
+        <linearGradient id="stormMainGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#475569"/>
+          <stop offset="60%" stop-color="#334155"/>
+          <stop offset="100%" stop-color="#1e293b"/>
+        </linearGradient>
+        <linearGradient id="stormBackGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#334155"/>
+          <stop offset="100%" stop-color="#0f172a"/>
+        </linearGradient>
+        <filter id="stormClusterShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="4" stdDeviation="4.5" flood-color="rgba(15,23,42,0.4)"/>
+        </filter>
+      </defs>
+
+      <!-- 1. Medium Cloud (Left Offset) -->
+      <g transform="translate(6, 12) rotate(-3 36 22)" opacity="0.92">
+        <path d="M 18 36 C 10 36 4 30.5 4 23.5 C 4 17.5 9 13 15 12.5 C 18 4.5 25.5 0 34.5 0 C 44.5 0 52.5 6.5 54.5 16 C 60 16.5 64 21 64 26.5 C 64 33 59 36 53 36 Z"
+          fill="url(#stormBackGrad)" stroke="#0f172a" stroke-width="1.8" stroke-linejoin="round" filter="url(#stormClusterShadow)"/>
+      </g>
+
+      <!-- 2. Small Cloud (Right Offset) -->
+      <g transform="translate(100, 6) rotate(4 24 16)" opacity="0.88">
+        <path d="M 12 26 C 6.5 26 2 22 2 17 C 2 12.5 5.5 9.2 10 8.8 C 12 3 17.5 0 24 0 C 31 0 37 4.5 38.5 11.5 C 42.5 12 45 15.5 45 19.5 C 45 24 41.5 26 37 26 Z"
+          fill="url(#stormBackGrad)" stroke="#0f172a" stroke-width="1.5" stroke-linejoin="round" filter="url(#stormClusterShadow)"/>
+      </g>
+
+      <!-- 3. Main Forefront Storm Cloud -->
+      <g transform="translate(24, 26)">
+        <path d="M 24 56 C 14 56 6 49 6 40 C 6 32 12 26.5 19.5 25.5 C 23 15 32.5 7.5 44 7.5 C 57 7.5 67.5 15.5 70 27.5 C 77.5 28.5 83 34.5 83 42 C 83 50.5 76 56 68.5 56 Z"
+          fill="url(#stormMainGrad)" stroke="#0f172a" stroke-width="2.2" stroke-linejoin="round" filter="url(#stormClusterShadow)"/>
+        <!-- Crisp Lightning Vector Bolt -->
+        <polygon points="42,34 30,54 43,54 36,78 58,48 46,48" fill="#facc15" stroke="#ca8a04" stroke-width="1.6" stroke-linejoin="round"/>
+      </g>
+    </svg>`;
+  }
+
+  if (condType === "sun") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="82" height="82" class="geo-weather-svg-shape">
+      <defs>
+        <radialGradient id="sunCoreGradLarge" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#fef08a"/>
+          <stop offset="45%" stop-color="#f59e0b"/>
+          <stop offset="100%" stop-color="#d97706"/>
+        </radialGradient>
+        <filter id="sunAuraFilterLarge" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="rgba(245,158,11,0.45)"/>
+        </filter>
+      </defs>
+      <!-- 12 Clean Geometric Rays -->
+      <g stroke="#d97706" stroke-width="3.4" stroke-linecap="round" opacity="0.95">
+        <line x1="40" y1="5" x2="40" y2="13" />
+        <line x1="40" y1="67" x2="40" y2="75" />
+        <line x1="5" y1="40" x2="13" y2="40" />
+        <line x1="67" y1="40" x2="75" y2="40" />
+        <line x1="15.2" y1="15.2" x2="20.8" y2="20.8" />
+        <line x1="59.2" y1="59.2" x2="64.8" y2="64.8" />
+        <line x1="15.2" y1="64.8" x2="20.8" y2="59.2" />
+        <line x1="59.2" y1="20.8" x2="64.8" y2="15.2" />
+        <line x1="26.3" y1="8.8" x2="29.8" y2="16.1" />
+        <line x1="50.2" y1="63.9" x2="53.7" y2="71.2" />
+        <line x1="8.8" y1="50.2" x2="16.1" y2="53.7" />
+        <line x1="63.9" y1="26.3" x2="71.2" y2="29.8" />
+      </g>
+      <circle cx="40" cy="40" r="19" fill="url(#sunCoreGradLarge)" stroke="#b45309" stroke-width="2.2" filter="url(#sunAuraFilterLarge)"/>
+      <circle cx="40" cy="40" r="16.5" fill="none" stroke="#fffbeb" stroke-width="1.6" opacity="0.8"/>
+    </svg>`;
+  }
+
+  if (condType === "moon") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 76 76" width="74" height="74" class="geo-weather-svg-shape">
+      <defs>
+        <linearGradient id="moonBodyGradLarge" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="70%" stop-color="#e2e8f0"/>
+          <stop offset="100%" stop-color="#94a3b8"/>
+        </linearGradient>
+        <filter id="moonAuraFilterLarge" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="3" stdDeviation="4.5" flood-color="rgba(148,163,184,0.5)"/>
+        </filter>
+      </defs>
+      <path d="M 48 14 C 31 14 18 27 18 42 C 18 57 31 65 48 65 C 37 60 30 50 30 42 C 30 31 37 19 48 14 Z"
+        fill="url(#moonBodyGradLarge)" stroke="#64748b" stroke-width="2.4" stroke-linejoin="round" filter="url(#moonAuraFilterLarge)"/>
+      <circle cx="58" cy="22" r="2.4" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
+      <circle cx="63" cy="41" r="1.8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
+      <circle cx="54" cy="57" r="1.6" fill="#e2e8f0" stroke="#94a3b8" stroke-width="0.8"/>
+    </svg>`;
+  }
+
+  if (condType === "wind") {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 64" width="88" height="62" class="geo-weather-svg-shape">
+      <defs>
+        <filter id="largeWindFilter" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="rgba(2,132,199,0.35)"/>
+        </filter>
+      </defs>
+      <g stroke="#0284c7" stroke-width="3.4" stroke-linecap="round" fill="none" filter="url(#largeWindFilter)">
+        <path d="M 8 16 L 52 16 C 60 16 66 9 59 4 C 52 -1 44 3 44 8" />
+        <path d="M 16 32 L 68 32 C 78 32 82 25 75 19 C 68 13 60 18 60 23" />
+        <path d="M 10 48 L 44 48 C 52 48 55 56 48 60 C 41 64 36 59 37 54" />
+      </g>
+    </svg>`;
+  }
+
+  // heat
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" width="82" height="82" class="geo-weather-svg-shape">
+    <defs>
+      <radialGradient id="heatCoreGradLarge" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fef08a"/>
+        <stop offset="50%" stop-color="#f97316"/>
+        <stop offset="100%" stop-color="#ef4444"/>
+      </radialGradient>
+      <filter id="heatAuraFilterLarge" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="rgba(239,68,68,0.5)"/>
+      </filter>
+    </defs>
+    <g stroke="#ea580c" stroke-width="3.4" stroke-linecap="round">
+      <line x1="40" y1="5" x2="40" y2="13" />
+      <line x1="40" y1="67" x2="40" y2="75" />
+      <line x1="5" y1="40" x2="13" y2="40" />
+      <line x1="67" y1="40" x2="75" y2="40" />
+      <line x1="15.2" y1="15.2" x2="20.8" y2="20.8" />
+      <line x1="59.2" y1="59.2" x2="64.8" y2="64.8" />
+      <line x1="15.2" y1="64.8" x2="20.8" y2="59.2" />
+      <line x1="59.2" y1="20.8" x2="64.8" y2="15.2" />
+    </g>
+    <circle cx="40" cy="40" r="20" fill="url(#heatCoreGradLarge)" stroke="#c2410c" stroke-width="2.2" filter="url(#heatAuraFilterLarge)"/>
+    <circle cx="40" cy="40" r="17.5" fill="none" stroke="#fff7ed" stroke-width="1.6" opacity="0.8"/>
+  </svg>`;
+}
+
+function getCloudShadowHtml(dx: number, dy: number): string {
+  return `
+    <div class="geo-cloud-shadow-root" style="--drift-x: ${dx.toFixed(1)}px; --drift-y: ${dy.toFixed(1)}px;">
+      <svg class="geo-cloud-shadow-svg" viewBox="0 0 240 140" width="240" height="140">
+        <defs>
+          <radialGradient id="clusterShadowGrad" cx="48%" cy="50%" r="48%">
+            <stop offset="0%" stop-color="rgba(30, 41, 59, 0.32)"/>
+            <stop offset="50%" stop-color="rgba(30, 41, 59, 0.20)"/>
+            <stop offset="80%" stop-color="rgba(51, 65, 85, 0.08)"/>
+            <stop offset="100%" stop-color="rgba(51, 65, 85, 0)"/>
+          </radialGradient>
+          <filter id="clusterShadowBlur" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="7"/>
+          </filter>
+        </defs>
+        <!-- Organic combined cluster shadow footprint covering soil and crop canopy -->
+        <path d="M 45 76 C 24 76 12 60 18 45 C 24 28 54 18 80 23 C 104 10 152 14 176 30 C 204 26 232 42 226 68 C 226 90 204 108 176 104 C 145 118 92 115 70 100 C 55 102 45 96 45 76 Z"
+          fill="url(#clusterShadowGrad)" filter="url(#clusterShadowBlur)"/>
+      </svg>
+    </div>
+  `;
+}
+
+function getWeatherConditionType(
+  condition = "",
+  temp = 28,
+  isDay = true
+): "sun" | "moon" | "partly_cloudy" | "rain" | "storm" | "wind" | "heat" {
+  const c = condition.toLowerCase();
+  if (c.includes("thunder") || c.includes("storm") || c.includes("lightning")) return "storm";
+  if (c.includes("rain") || c.includes("shower") || c.includes("drizzle") || c.includes("precip")) return "rain";
+  if (c.includes("wind") || c.includes("breeze") || c.includes("gale")) return "wind";
+  if (temp >= 36 || c.includes("heat")) return "heat";
+  if (c.includes("cloud") || c.includes("overcast") || c.includes("fog")) return "partly_cloudy";
+  return isDay ? "sun" : "moon";
+}
+
+function getAlertClass(
+  condType: string,
+  temp: number,
+  rainfall: number,
+  wind: number
+): string {
+  if (condType === "storm" || wind >= 35) return "alert-storm";
+  if (condType === "rain" || rainfall > 0) return "alert-rain";
+  if (condType === "heat" || temp >= 36) return "alert-heat";
+  return "alert-normal";
+}
+
+function getGeoWeatherMarkerHtml(
+  weather: CurrentWeather | null,
+  plotId: string,
+  isDay: boolean,
+  driftX = 8,
+  driftY = 6
+): string {
+  const currentTemp = weather ? Math.round(weather.temp) : 28;
+  const condition = weather?.condition || (isDay ? "Clear Sky" : "Clear Night");
+  const humidity = weather?.humidity ?? 64;
+  const wind = weather?.wind ?? 12;
+  const windDir = weather?.windDirection ?? 240;
+  const compass = getWindCompass(windDir);
+  const rainfall = weather?.rainfall ?? 0;
+  const cloudCover = weather?.cloudCover ?? 40;
+  const feelsLike = Math.round(currentTemp + (humidity > 60 ? 2 : 0));
+
+  const condType = getWeatherConditionType(condition, currentTemp, isDay);
+  const alertClass = getAlertClass(condType, currentTemp, rainfall, wind);
+  const svgIcon = getVectorWeatherSvg(condType, false);
+  const miniSvg = getVectorWeatherSvg(condType, true);
+
+  return `
+    <div class="geo-weather-root" id="geo-weather-${plotId}">
+      <!-- Expanded State Compact Card -->
+      <div class="geo-weather-expanded-card" onclick="event.stopPropagation()">
+        <div class="geo-weather-card-top">
+          <div class="geo-weather-card-temp-group">
+            <span class="geo-weather-mascot-avatar" title="Field Status">
+              <svg viewBox="0 0 100 100" width="22" height="22" fill="none" class="geo-weather-mascot-svg">
+                <path d="M32 76C32 58 38 48 50 48C62 48 68 58 68 76C68 85 60 90 50 90C40 90 32 85 32 76Z" fill="#48BB78" stroke="#22543D" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M38 74C38 62 43 54 50 54C57 54 62 62 62 74C62 82 56 86 50 86C44 86 38 82 38 74Z" fill="#68D391" opacity="0.85"/>
+                <path d="M50 48C42 42 33 40 24 45C22 36 29 27 42 30C47 31 49 40 50 48Z" fill="#38A169" stroke="#22543D" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M50 48C58 42 67 40 76 45C78 36 71 27 58 30C53 31 51 40 50 48Z" fill="#48BB78" stroke="#22543D" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M50 48C49 38 48 30 50 24" stroke="#22543D" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="41" cy="71" r="3.5" fill="#F6AD55" opacity="0.65"/>
+                <circle cx="59" cy="71" r="3.5" fill="#F6AD55" opacity="0.65"/>
+                <circle cx="43" cy="65" r="3" fill="#1A202C"/>
+                <circle cx="44.2" cy="64" r="1.1" fill="#FFFFFF"/>
+                <circle cx="57" cy="65" r="3" fill="#1A202C"/>
+                <circle cx="58.2" cy="64" r="1.1" fill="#FFFFFF"/>
+                <path d="M47 72Q50 76 53 72" stroke="#1A202C" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M33 75Q28 78 30 82" stroke="#22543D" stroke-width="2.5" stroke-linecap="round"/>
+                <path d="M67 75Q72 78 70 82" stroke="#22543D" stroke-width="2.5" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="geo-weather-card-temp">${currentTemp}°C</span>
+          </div>
+          <span class="geo-weather-card-condition">${condition}</span>
+        </div>
+        <div class="geo-weather-card-details">
+          <div class="geo-weather-stat-row">
+            <span>Feels like</span>
+            <strong>${feelsLike}°C</strong>
+          </div>
+          <div class="geo-weather-stat-row">
+            <span>Humidity</span>
+            <strong>${humidity}%</strong>
+          </div>
+          <div class="geo-weather-stat-row">
+            <span>Wind</span>
+            <strong>${wind} km/h · ${compass} (${windDir}°)</strong>
+          </div>
+          ${cloudCover > 0 ? `
+          <div class="geo-weather-stat-row">
+            <span>Cloud cover</span>
+            <strong>${cloudCover}%</strong>
+          </div>` : ""}
+          ${rainfall > 0 ? `
+          <div class="geo-weather-stat-row">
+            <span>Rainfall</span>
+            <strong>${rainfall} mm</strong>
+          </div>` : ""}
+        </div>
+      </div>
+
+      <!-- Pure Atmospheric Vector Shape (Layer 3) with Real Wind Drift (No Background Circle) -->
+      <div class="geo-weather-atmospheric-body" style="--drift-x: ${driftX.toFixed(1)}px; --drift-y: ${driftY.toFixed(1)}px;">
+        <button type="button" class="geo-weather-trigger-btn ${alertClass}" aria-label="${condition}">
+          ${svgIcon}
+        </button>
+      </div>
     </div>
   `;
 }
@@ -926,6 +1346,22 @@ export default function FlatMap({
 }: FlatMapProps) {
   const router = useRouter();
   const { t, formatNumber } = useLanguage();
+
+  const getFieldCenter = useCallback(() => {
+    if (field?.raw?.boundary?.coordinates?.[0]?.[0]) {
+      const coords = field.raw.boundary.coordinates[0];
+      const lngs = coords.map((c) => c[0]);
+      const lats = coords.map((c) => c[1]);
+      const centerLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+      const centerLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
+      return [centerLat, centerLng] as [number, number];
+    }
+    return [28.9845, 77.7064] as [number, number];
+  }, [field]);
+
+  const activeFieldCoords = getFieldCenter();
+  const { current: liveWeather } = useWeather(activeFieldCoords[0], activeFieldCoords[1]);
+
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mapInstanceRef = useRef<any>(null);
@@ -965,17 +1401,14 @@ export default function FlatMap({
     livePointsRef.current = drawnPoints;
   }, [drawnPoints]);
 
-  const getFieldCenter = useCallback(() => {
-    if (field?.raw?.boundary?.coordinates?.[0]?.[0]) {
-      const coords = field.raw.boundary.coordinates[0];
-      const lngs = coords.map((c) => c[0]);
-      const lats = coords.map((c) => c[1]);
-      const centerLat = (Math.min(...lats) + Math.max(...lats)) / 2;
-      const centerLng = (Math.min(...lngs) + Math.max(...lngs)) / 2;
-      return [centerLat, centerLng] as [number, number];
-    }
-    return [28.9845, 77.7064] as [number, number];
-  }, [field]);
+  // ── Topmost Environmental Weather Layer Refs (Strictly Above Crop Canvas) ──
+  const weatherOverlayContainerRef = useRef<HTMLDivElement>(null);
+  const weatherAnchorRef = useRef<HTMLDivElement>(null);
+  const liveWeatherRef = useRef(liveWeather);
+  const activeFieldCoordsRef = useRef(activeFieldCoords);
+
+
+
 
   // ── Direct 100% Geo-Locked Canvas Render (Zero Drift, Zero Corner Jump) ──
   const renderCanvasDirect = useCallback(() => {
@@ -988,6 +1421,21 @@ export default function FlatMap({
     if (canvas.width !== size.x || canvas.height !== size.y) {
       canvas.width = size.x;
       canvas.height = size.y;
+    }
+
+    // ── Synchronize Topmost Environmental Weather Overlay (Layer 3 Above Crops) ──
+    if (weatherAnchorRef.current && activeFieldCoordsRef.current) {
+      const [lat, lng] = activeFieldCoordsRef.current;
+      const windDeg = liveWeatherRef.current?.windDirection ?? 240;
+      const windRad = (windDeg * Math.PI) / 180;
+      const dxDownwind = Math.sin(windRad);
+      const dyDownwind = -Math.cos(windRad);
+      const cloudLat = lat + 0.0006 - dyDownwind * 0.0002;
+      const cloudLng = lng - dxDownwind * 0.0003;
+      const pt = map.latLngToContainerPoint([cloudLat, cloudLng]);
+      weatherAnchorRef.current.style.transform = `translate3d(${Math.round(pt.x)}px, ${Math.round(pt.y)}px, 0) translate(-50%, -50%)`;
+      const currentZoomLevel = map.getZoom();
+      weatherAnchorRef.current.style.display = currentZoomLevel < 12 ? "none" : "flex";
     }
 
     const currentZoom = map.getZoom();
@@ -1018,10 +1466,10 @@ export default function FlatMap({
     if (blendGroup && !map.hasLayer(blendGroup)) map.addLayer(blendGroup);
     if (polyGroup && !map.hasLayer(polyGroup)) map.addLayer(polyGroup);
 
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    const ctx = canvas?.getContext?.("2d");
+    if (!ctx || !canvas) return;
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, canvas.width || 0, canvas.height || 0);
 
     if (!showDetailedCrops) return;
 
@@ -1101,6 +1549,43 @@ export default function FlatMap({
     });
   }, []);
 
+  // ── Synchronize Topmost Environmental Weather Layer Content ──
+  useEffect(() => {
+    liveWeatherRef.current = liveWeather;
+    activeFieldCoordsRef.current = activeFieldCoords;
+
+    if (weatherAnchorRef.current) {
+      const windDeg = liveWeather?.windDirection ?? 240;
+      const windRad = (windDeg * Math.PI) / 180;
+      const dxDownwind = Math.sin(windRad);
+      const dyDownwind = -Math.cos(windRad);
+      const driftX = dxDownwind * 14;
+      const driftY = dyDownwind * 10;
+
+      const hour = new Date().getHours();
+      const isDay = hour >= 6 && hour < 19;
+
+      weatherAnchorRef.current.innerHTML = getGeoWeatherMarkerHtml(
+        liveWeather,
+        field?.id || "default",
+        liveWeather?.isDay ?? isDay,
+        driftX,
+        driftY
+      );
+
+      const triggerBtn = weatherAnchorRef.current.querySelector(".geo-weather-trigger-btn");
+      if (triggerBtn) {
+        triggerBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const rootEl = weatherAnchorRef.current?.querySelector(".geo-weather-root");
+          rootEl?.classList.toggle("is-expanded");
+        });
+      }
+    }
+
+    renderCanvasDirect();
+  }, [liveWeather, field, activeFieldCoords, renderCanvasDirect]);
+
   // 1. Initialize Leaflet Map & Attach Synchronous Listeners
   useEffect(() => {
     if (typeof window === "undefined" || !mapContainerRef.current) return;
@@ -1166,6 +1651,22 @@ export default function FlatMap({
         preferCanvas: true,
       });
 
+      // ── Custom Leaflet Panes for Pristine Layer Stacking ──
+      const shadowPane = map.createPane("cloudShadowPane");
+      shadowPane.style.zIndex = "390";
+      shadowPane.style.pointerEvents = "none";
+
+      const weatherPane = map.createPane("weatherPane");
+      weatherPane.style.zIndex = "680";
+
+      // Mount the Crop & Soil Canvas inside the Leaflet container at zIndex: 410 (under weatherPane zIndex: 680)
+      if (canvasRef.current && mapContainerRef.current) {
+        canvasRef.current.style.zIndex = "410";
+        if (!mapContainerRef.current.contains(canvasRef.current)) {
+          mapContainerRef.current.appendChild(canvasRef.current);
+        }
+      }
+
       const osmLayer = L.tileLayer(
         "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
         {
@@ -1195,6 +1696,7 @@ export default function FlatMap({
       const farIconsGroup = L.layerGroup();
       const drawingGroup = L.layerGroup().addTo(map);
 
+
       blendLayerGroupRef.current = blendGroup;
       polygonGroupRef.current = polyGroup;
       farZoomIconLayerGroupRef.current = farIconsGroup;
@@ -1210,6 +1712,15 @@ export default function FlatMap({
       map.on("zoom", renderCanvasDirect);
       map.on("viewreset", renderCanvasDirect);
       map.on("resize", renderCanvasDirect);
+
+      // Collapse any open weather card on map background click (Requirement #6)
+      map.on("click", () => {
+        if (typeof document !== "undefined") {
+          document.querySelectorAll(".geo-weather-root.is-expanded").forEach((el) => {
+            el.classList.remove("is-expanded");
+          });
+        }
+      });
 
       setMapReady(true);
       map.invalidateSize();
@@ -1346,31 +1857,36 @@ export default function FlatMap({
 
       soilPatchPolygon.addTo(polyGroup);
 
-      // ── Floating Minimal Location Label Sitting Above the Field ──
-      const topLat = bounds.getNorth();
-      const centerLng = centroid.lng;
+      // ── Layer 1.5: Soft Combined Organic Cloud Shadow Cast on Field Surface (When Cloudy/Rainy) ──
+      const isCloudyCondition =
+        (liveWeather?.cloudCover ?? 40) >= 25 ||
+        (liveWeather?.rainfall ?? 0) > 0 ||
+        liveWeather?.condition?.toLowerCase()?.includes("rain") ||
+        liveWeather?.condition?.toLowerCase()?.includes("cloud") ||
+        liveWeather?.condition?.toLowerCase()?.includes("storm");
 
-      const floatingLabelMarker = L.marker([topLat, centerLng], {
-        interactive: true,
-        icon: L.divIcon({
-          className: "minimal-floating-marker-container",
-          html: `
-            <div class="minimal-field-marker">
-              <span class="marker-title">${p.name}</span>
-              <span class="marker-dot">·</span>
-              <span class="marker-area">${p.area}</span>
-            </div>
-          `,
-          iconSize: [140, 36],
-          iconAnchor: [70, 42],
-        }),
-      });
+      const windDeg = liveWeather?.windDirection ?? 240;
+      const windRad = (windDeg * Math.PI) / 180;
+      // Downwind direction vector
+      const dxDownwind = Math.sin(windRad);
+      const dyDownwind = -Math.cos(windRad);
+      const driftX = dxDownwind * 14;
+      const driftY = dyDownwind * 10;
 
-      floatingLabelMarker.on("click", () => {
-        onSelectPlot(p.id);
-      });
-
-      floatingLabelMarker.addTo(polyGroup);
+      if (isCloudyCondition) {
+        const shadowMarker = L.marker(centroid, {
+          interactive: false,
+          pane: "cloudShadowPane",
+          icon: L.divIcon({
+            className: "geo-cloud-shadow-container",
+            html: getCloudShadowHtml(driftX * 0.7, driftY * 0.7),
+            iconSize: [240, 140],
+            iconAnchor: [120, 70],
+          }),
+          zIndexOffset: 100,
+        });
+        shadowMarker.addTo(polyGroup);
+      }
 
       // Subtle Boundary Outline Stroke
       const boundaryLine = L.polyline(closedBoundaryCoords, {
@@ -1673,7 +2189,35 @@ export default function FlatMap({
         }}
       />
 
-      {/* 3. Directional Motion Blur Overlay */}
+      {/* 3. Topmost Environmental Weather Layer: Cloud Cluster & Weather Controls (ABOVE CROPS) */}
+      <div
+        ref={weatherOverlayContainerRef}
+        className="map-environmental-weather-overlay"
+        style={{
+          position: "absolute",
+          inset: 0,
+          width: "100%",
+          height: "100%",
+          pointerEvents: "none",
+          zIndex: 10,
+          overflow: "visible",
+        }}
+      >
+        <div
+          ref={weatherAnchorRef}
+          className="geo-weather-anchor"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            pointerEvents: "auto",
+            transformOrigin: "center center",
+            willChange: "transform",
+          }}
+        />
+      </div>
+
+      {/* 4. Directional Motion Blur Overlay */}
       {motionBlur.active && (
         <div
           className="map-directional-motion-overlay"

@@ -71,7 +71,11 @@ export default function SecondaryMenu({
   const handleLogout = () => {
     logout();
     onClose();
-    router.push("/?auth=true");
+    if (typeof window !== "undefined") {
+      window.location.href = "/?auth=true";
+    } else {
+      router.push("/?auth=true");
+    }
   };
 
   const handleChatClick = (e: React.MouseEvent) => {
