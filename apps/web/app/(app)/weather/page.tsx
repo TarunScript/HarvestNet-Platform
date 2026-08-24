@@ -1,139 +1,104 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useWeather } from "@/hooks/useWeather";
+import { useLanguage } from "@/hooks/useLanguage";
+import PageShell from "@/app/components/common/PageShell";
+import { CloudSun, Droplets, Wind, CloudRain, RefreshCw, Sparkles } from "lucide-react";
 
 export default function WeatherPage() {
-  const [loading, setLoading] = useState(true);
-  const [current, setCurrent] = useState<any>({
-    temp: 29.5,
-    humidity: 65,
-    wind: 12,
-    rainfall: 0,
-    condition: "Partly Cloudy",
-  });
-  const [forecast, setForecast] = useState<any[]>([]);
-  const [locationName, setLocationName] = useState("Meerut, UP");
-
-  useEffect(() => {
-    const lat = parseFloat(localStorage.getItem("harvestnet_lat") || "28.98");
-    const lng = parseFloat(localStorage.getItem("harvestnet_lng") || "77.71");
-    const locName = localStorage.getItem("harvestnet_loc_name") || "Meerut, UP";
-    setLocationName(locName);
-
-    const fetchLiveWeather = async () => {
-      try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const data = await res.json();
-          setCurrent({
-            temp: data.current?.temperature_2m ?? 28,
-            humidity: data.current?.relative_humidity_2m ?? 65,
-            wind: data.current?.wind_speed_10m ?? 12,
-            rainfall: data.current?.precipitation ?? 0,
-            condition: getWeatherDesc(data.current?.weather_code),
-          });
-
-          const daily = data.daily;
-          if (daily && daily.time) {
-            const mapped = daily.time.slice(0, 7).map((t: string, i: number) => {
-              const d = new Date(t);
-              const dayName = i === 0 ? "Today" : d.toLocaleDateString("en-US", { weekday: "short" });
-              return {
-                day: dayName,
-                icon: getWeatherIcon(daily.weather_code[i]),
-                high: Math.round(daily.temperature_2m_max[i]),
-                low: Math.round(daily.temperature_2m_min[i]),
-                precip: daily.precipitation_sum[i],
-              };
-            });
-            setForecast(mapped);
-          }
-        }
-      } catch (err) {
-        console.error("Live weather fetch error:", err);
-      }
-      setLoading(false);
-    };
-
-    fetchLiveWeather();
-  }, []);
-
-  function getWeatherDesc(code: number): string {
-    if (!code) return "Clear Sky";
-    if (code <= 3) return "Partly Cloudy";
-    if (code <= 48) return "Foggy";
-    if (code <= 67) return "Rainy";
-    if (code <= 82) return "Showers";
-    return "Thunderstorm";
-  }
-
-  function getWeatherIcon(code: number): string {
-    if (!code) return "☀️";
-    if (code <= 3) return "⛅";
-    if (code <= 48) return "🌫️";
-    if (code <= 67) return "🌧️";
-    if (code <= 82) return "🌦️";
-    return "⛈️";
-  }
+  const { current, forecast, locationName, loading, refetch } = useWeather();
+  const { t, formatTemperature } = useLanguage();
 
   return (
-    <div className="page-content">
-      <div style={{ marginBottom: 24 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 700 }}>🌤️ Weather & Climate Intelligence</h2>
-        <p style={{ fontSize: 14, color: "var(--text-secondary)", marginTop: 4 }}>
-          Live Open-Meteo satellite & radar stream for <strong>{locationName}</strong>
-        </p>
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-        {/* Current Weather */}
-        <div className="card fade-in">
-          <div className="card-body">
-            <div className="weather-current">
-              <div style={{ fontSize: 64, marginBottom: 8 }}>⛅</div>
-              <div className="weather-temp">{current.temp}°C</div>
-              <div className="weather-condition">{current.condition}</div>
-              <div className="weather-details">
-                <span>💧 Humidity: {current.humidity}%</span>
-                <span>💨 Wind: {current.wind} km/h</span>
-                <span>🌧️ Rain: {current.rainfall} mm</span>
+    <PageShell
+      title={t("nav_weather")}
+      subtitle={`Live conditions for your registered fields in ${locationName}.`}
+      action={
+        <button
+          type="button"
+          className="app-btn-secondary"
+          onClick={refetch}
+          disabled={loading}
+          title={t("refresh")}
+        >
+          <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+          <span>{loading ? t("syncing") : t("refresh")}</span>
+        </button>
+      }
+    >
+      <div className="weather-human-layout">
+        {/* 1. Open Primary Weather Hero (No box/card) */}
+        <section className="weather-hero-open">
+          <div className="weather-hero-main-row">
+            <div className="weather-hero-data">
+              <div className="weather-hero-temp-row">
+                <span className="weather-temp-num">{formatTemperature(current.temp)}</span>
+                <span className="weather-cond-badge">{current.condition}</span>
               </div>
+              <p className="weather-hero-feels">
+                Precipitation {current.rainfall} mm · Wind speed {current.wind} km/h
+              </p>
             </div>
 
-            {/* Climate Insights */}
-            <div style={{ marginTop: 24, padding: 16, background: "var(--green-50)", borderRadius: 8 }}>
-              <h4 style={{ fontSize: 14, fontWeight: 600, color: "var(--green-800)", marginBottom: 8 }}>
-                🌱 Agricultural Climate Action
-              </h4>
-              <ul style={{ listStyle: "none", padding: 0, fontSize: 13, color: "var(--green-900)" }}>
-                <li style={{ padding: "4px 0" }}>• Current soil moisture and evapotranspiration favor normal irrigation cycles.</li>
-                <li style={{ padding: "4px 0" }}>• Wind speed is safe for foliar and pesticide spraying applications.</li>
-              </ul>
+            <div className="weather-hero-visual">
+              <CloudSun size={48} strokeWidth={1.5} className="weather-hero-icon-svg" />
             </div>
           </div>
-        </div>
 
-        {/* 7-Day Forecast */}
-        <div className="card fade-in" style={{ animationDelay: "0.1s" }}>
-          <div className="card-header">
-            <h3>7 Day Meteorological Forecast</h3>
+          {/* Inline Telemetry Metrics */}
+          <div className="weather-inline-metrics">
+            <div className="weather-metric-item">
+              <Droplets size={16} className="metric-icon" />
+              <span className="metric-name">{t("weather_humidity")}</span>
+              <strong className="metric-val">{current.humidity}%</strong>
+            </div>
+            <div className="weather-metric-divider" />
+            <div className="weather-metric-item">
+              <Wind size={16} className="metric-icon" />
+              <span className="metric-name">{t("weather_wind")}</span>
+              <strong className="metric-val">{current.wind} km/h</strong>
+            </div>
+            <div className="weather-metric-divider" />
+            <div className="weather-metric-item">
+              <CloudRain size={16} className="metric-icon" />
+              <span className="metric-name">{t("weather_rainfall")}</span>
+              <strong className="metric-val">{current.rainfall} mm</strong>
+            </div>
           </div>
-          <div className="card-body" style={{ padding: 0 }}>
+        </section>
+
+        {/* 2. Soft Agricultural Advisory Strip */}
+        <section className="weather-advisory-strip">
+          <div className="advisory-strip-header">
+            <Sparkles size={15} className="advisory-sparkle-icon" />
+            <span className="advisory-strip-title">{t("weather_advisory")}</span>
+          </div>
+          <p className="advisory-strip-text">
+            Soil moisture and evapotranspiration favor normal irrigation cycles. Low wind speed is safe for scheduled foliar spray applications.
+          </p>
+        </section>
+
+        {/* 3. 7-Day Forecast as a Clean List (No card) */}
+        <section className="weather-forecast-section">
+          <h2 className="app-section-title">7-Day Meteorological Outlook</h2>
+
+          <div className="weather-forecast-list">
             {forecast.map((day, i) => (
-              <div key={i} className="forecast-row" style={{ padding: "12px 20px" }}>
-                <span style={{ minWidth: 60, fontWeight: 500 }}>{day.day}</span>
-                <span style={{ fontSize: 20 }}>{day.icon}</span>
-                <span style={{ fontSize: 12, color: "var(--text-muted)", minWidth: 70 }}>
-                  {day.precip > 0 ? `🌧️ ${day.precip}mm` : "0 mm"}
+              <div key={i} className="forecast-flat-row">
+                <span className="forecast-day">{day.day}</span>
+                <span className="forecast-icon">{day.icon}</span>
+                <span className="forecast-rain">
+                  {day.precip > 0 ? `${day.precip} mm rain` : "No rain"}
                 </span>
-                <span style={{ fontWeight: 700, minWidth: 40, textAlign: "right" }}>{day.high}°</span>
-                <span style={{ color: "var(--text-muted)", minWidth: 40, textAlign: "right" }}>{day.low}°</span>
+                <div className="forecast-temps">
+                  <span className="temp-max">{day.high}°</span>
+                  <span className="temp-min">{day.low}°</span>
+                </div>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </PageShell>
   );
 }

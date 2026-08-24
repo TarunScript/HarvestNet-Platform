@@ -1,18 +1,12 @@
-import Sidebar from "../components/Sidebar";
-import Topbar from "../components/Topbar";
+import React from "react";
 
 /**
- * App layout — sidebar + topbar shell wrapping all authenticated pages.
- * This is a Next.js route group layout that applies to all pages within (app)/.
+ * App layout — unified clean shell for application route group.
  */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
-      <Sidebar />
-      <div className="main-content">
-        <Topbar />
-        {children}
-      </div>
-    </>
+    <div className="app-layout-wrapper">
+      {children}
+    </div>
   );
 }

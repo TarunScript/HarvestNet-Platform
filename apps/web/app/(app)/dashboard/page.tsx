@@ -1,55 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useAdvisory } from "@/hooks/useAdvisory";
+import { useAlerts } from "@/hooks/useAlerts";
 
 /**
  * Dashboard overview page — Screen 1 in the reference UI.
  * Hero banner + overview cards (Weather, Soil, Field Status, Alerts) + field list.
  */
 export default function DashboardPage() {
-  const [liveData, setLiveData] = useState<{
-    soilPh?: number;
-    organicCarbon?: number;
-    ndvi?: number;
-    canopyStress?: string;
-    alertCount?: number;
-  }>({});
+  const { data: advisoryData } = useAdvisory();
+  const { totalCount: alertCount } = useAlerts();
 
-  useEffect(() => {
-    // 1. Fetch live advisory / soil / NDVI
-    fetch("http://localhost:3000/api/v1/advisory/regenerative", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        latitude: 28.98,
-        longitude: 77.71,
-        current_crop_history: ["Rice"],
-        language: "en",
-      }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        setLiveData((prev) => ({
-          ...prev,
-          soilPh: data.soil_metrics?.ph_level ?? 6.5,
-          organicCarbon: data.soil_metrics?.organic_carbon_percentage ?? 1.2,
-          ndvi: data.remote_sensing?.sentinel2_ndvi_mean ?? 0.62,
-          canopyStress: data.regenerative_plan?.canopy_stress ?? "Low",
-        }));
-      })
-      .catch((err) => console.log("Dashboard live data fallback:", err));
+  const soilPh = advisoryData?.soil_metrics?.ph_level ?? 6.5;
+  const organicCarbon = advisoryData?.soil_metrics?.organic_carbon_percentage ?? 1.2;
+  const ndvi = advisoryData?.remote_sensing?.sentinel2_ndvi_mean ?? 0.62;
+  const canopyStress = advisoryData?.regenerative_plan?.canopy_stress ?? "Low";
 
-    // 2. Fetch live alerts count
-    fetch("http://localhost:3000/api/v1/alerts/regional?latitude=28.98&longitude=77.71")
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          setLiveData((prev) => ({ ...prev, alertCount: data.length }));
-        }
-      })
-      .catch((err) => console.log("Alerts fallback:", err));
-  }, []);
   return (
     <div className="page-content">
       {/* Hero Banner */}
@@ -93,10 +60,10 @@ export default function DashboardPage() {
           </div>
           <h4>Soil Health</h4>
           <div className="value" style={{ color: "var(--status-healthy)" }}>
-            {liveData.soilPh ? (liveData.soilPh < 5.5 || liveData.soilPh > 8.0 ? "Attention" : "Good") : "Good"}
+            {soilPh < 5.5 || soilPh > 8.0 ? "Attention" : "Good"}
           </div>
           <div className="sub-text">
-            pH {liveData.soilPh ?? 6.4} | Organic Carbon {liveData.organicCarbon ?? 0.82}%
+            pH {soilPh} | Organic Carbon {organicCarbon}%
           </div>
           <Link href="/soil-health" className="detail-link" style={{ display: "block", marginTop: 8, fontSize: 12, color: "var(--brand-accent)", fontWeight: 500, textDecoration: "none" }}>
             View Details
@@ -109,10 +76,10 @@ export default function DashboardPage() {
             🌾
           </div>
           <h4>Field Status</h4>
-          <div className="value" style={{ color: liveData.canopyStress === "High" ? "var(--status-at-risk)" : liveData.canopyStress === "Moderate" ? "var(--status-moderate)" : "var(--status-healthy)" }}>
-            {liveData.canopyStress ?? "Healthy"}
+          <div className="value" style={{ color: canopyStress === "High" ? "var(--status-at-risk)" : canopyStress === "Moderate" ? "var(--status-moderate)" : "var(--status-healthy)" }}>
+            {canopyStress === "High" ? "High Stress" : canopyStress === "Moderate" ? "Moderate" : "Healthy"}
           </div>
-          <div className="sub-text">NDVI {liveData.ndvi ? liveData.ndvi.toFixed(2) : "0.62"}</div>
+          <div className="sub-text">NDVI {ndvi.toFixed(2)}</div>
           <Link href="/field-overview" className="detail-link" style={{ display: "block", marginTop: 8, fontSize: 12, color: "var(--brand-accent)", fontWeight: 500, textDecoration: "none" }}>
             View Details
           </Link>
@@ -125,7 +92,7 @@ export default function DashboardPage() {
           </div>
           <h4>Alerts</h4>
           <div className="value" style={{ color: "var(--status-moderate)" }}>
-            {liveData.alertCount !== undefined ? `${liveData.alertCount} Active Alert${liveData.alertCount === 1 ? '' : 's'}` : "2 New Alerts"}
+            {`${alertCount} Active Alert${alertCount === 1 ? "" : "s"}`}
           </div>
           <div className="sub-text">Tap to view</div>
           <Link href="/alerts" className="detail-link" style={{ display: "block", marginTop: 8, fontSize: 12, color: "var(--brand-accent)", fontWeight: 500, textDecoration: "none" }}>
@@ -183,7 +150,9 @@ export default function DashboardPage() {
             </tbody>
           </table>
           <div style={{ padding: "12px 16px", borderTop: "1px solid var(--border-color)" }}>
-            <button className="btn btn-secondary" style={{ fontSize: 13 }}>+ Add New Field</button>
+            <Link href="/field-overview" className="btn btn-secondary" style={{ fontSize: 13 }}>
+              + Manage All Fields
+            </Link>
           </div>
         </div>
       </div>

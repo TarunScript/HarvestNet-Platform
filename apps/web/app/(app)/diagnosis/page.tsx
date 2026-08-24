@@ -1,74 +1,30 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useRef } from "react";
+import { useDiagnosis } from "@/hooks/useDiagnosis";
 
 /**
  * Disease Diagnose page — Screen 4 in the reference UI.
  * Drag-and-drop image upload + recent diagnoses + N3 escalation.
  */
 export default function DiagnosisPage() {
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [crop, setCrop] = useState("Wheat");
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<any>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const {
+    preview,
+    crop,
+    loading,
+    result,
+    setCrop,
+    selectFile,
+    clear,
+    diagnose,
+  } = useDiagnosis();
 
-  const handleFileSelect = (file: File) => {
-    setSelectedFile(file);
-    setPreview(URL.createObjectURL(file));
-    setResult(null);
-  };
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith("image/")) handleFileSelect(file);
-  };
-
-  const handleSubmit = async () => {
-    if (!selectedFile) return;
-    setLoading(true);
-
-    try {
-      // Convert to base64
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const base64 = (reader.result as string).split(",")[1];
-        const res = await fetch("http://localhost:3000/api/v1/diagnosis", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            image_data: base64,
-            crop,
-            latitude: 28.98,
-            longitude: 77.71,
-          }),
-        });
-        if (res.ok) {
-          setResult(await res.json());
-        } else {
-          // Use simulated data for demo
-          setResult({
-            identified_condition: "Yellow Rust (Puccinia striiformis)",
-            confidence_score: 0.87,
-            remedy_text: "Apply Propiconazole 25% EC @ 1ml/L. Use resistant varieties for next season.",
-            escalate_to_extension_officer: false,
-          });
-        }
-        setLoading(false);
-      };
-      reader.readAsDataURL(selectedFile);
-    } catch {
-      // Fallback demo result
-      setResult({
-        identified_condition: "Yellow Rust (Puccinia striiformis)",
-        confidence_score: 0.87,
-        remedy_text: "Apply Propiconazole 25% EC @ 1ml/L. Use resistant varieties for next season.",
-        escalate_to_extension_officer: false,
-      });
-      setLoading(false);
-    }
+    if (file && file.type.startsWith("image/")) selectFile(file);
   };
 
   return (
@@ -115,7 +71,7 @@ export default function DiagnosisPage() {
                   style={{ display: "none" }}
                   onChange={(e) => {
                     const file = e.target.files?.[0];
-                    if (file) handleFileSelect(file);
+                    if (file) selectFile(file);
                   }}
                 />
               </div>
@@ -127,10 +83,10 @@ export default function DiagnosisPage() {
                   style={{ maxWidth: "100%", maxHeight: 300, borderRadius: 12, marginBottom: 16 }}
                 />
                 <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                  <button className="btn btn-primary" onClick={handleSubmit} disabled={loading}>
+                  <button className="btn btn-primary" onClick={() => diagnose()} disabled={loading}>
                     {loading ? "Analyzing..." : "🔬 Diagnose"}
                   </button>
-                  <button className="btn btn-outline" onClick={() => { setPreview(null); setSelectedFile(null); setResult(null); }}>
+                  <button className="btn btn-outline" onClick={clear}>
                     Clear
                   </button>
                 </div>

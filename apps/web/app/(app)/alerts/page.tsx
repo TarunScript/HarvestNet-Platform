@@ -1,50 +1,27 @@
 "use client";
 
+import { useAlerts } from "@/hooks/useAlerts";
+
 /**
  * Alerts & Notifications page — Screen 8 in the reference UI.
  * Tabbed list: All, Alerts, Advisories, System.
  * Also includes Outbreak Alert detail (Screen 14, N2).
  */
-
-import { useState, useEffect } from "react";
-
 export default function AlertsPage() {
-  const [activeTab, setActiveTab] = useState("All");
-  const [selectedAlert, setSelectedAlert] = useState<any>(null);
-  const [liveAlerts, setLiveAlerts] = useState<any[]>([]);
+  const {
+    alerts,
+    activeTab,
+    selectedAlert,
+    setActiveTab,
+    setSelectedAlert,
+  } = useAlerts();
 
-  const tabs = ["All", "Alerts", "Advisories", "System"];
-
-  useEffect(() => {
-    fetch("http://localhost:3000/api/v1/alerts/regional?latitude=28.98&longitude=77.71")
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          const mapped = data.map((alert: any) => ({
-            type: "disease",
-            icon: "🔴",
-            title: `Regional Outbreak Alert: ${alert.severity}`,
-            desc: `${alert.condition} (${alert.farmer_report_count} reported cases in geohash ${alert.geohash5km})`,
-            time: "Just now",
-            tab: "Alerts",
-            isOutbreak: true,
-            raw: alert,
-          }));
-          setLiveAlerts(mapped);
-        }
-      })
-      .catch((err) => console.log("Failed to fetch live alerts:", err));
-  }, []);
-
-  const defaultAlerts = [
-    { type: "disease", icon: "🦠", title: "Disease Alert", desc: "Yellow Rust detected in your region", time: "2 hours ago", tab: "Alerts" },
-    { type: "weather", icon: "🌧️", title: "Weather Advisory", desc: "Heavy rainfall expected in 3 days", time: "5 hours ago", tab: "Advisories" },
-    { type: "soil", icon: "⚠️", title: "Soil Alert", desc: "Low Zinc detected in your soil", time: "1 day ago", tab: "Alerts" },
-    { type: "market", icon: "📊", title: "Market Update", desc: "Wheat prices increased by 2.3%", time: "1 day ago", tab: "System" },
+  const tabs: Array<"All" | "Alerts" | "Advisories" | "System"> = [
+    "All",
+    "Alerts",
+    "Advisories",
+    "System",
   ];
-
-  const alerts = [...liveAlerts, ...defaultAlerts];
-  const filtered = activeTab === "All" ? alerts : alerts.filter((a) => a.tab === activeTab);
 
   return (
     <div className="page-content">
@@ -68,7 +45,7 @@ export default function AlertsPage() {
             </div>
             <div className="card-body">
               <h2 style={{ fontSize: 20, fontWeight: 700, marginBottom: 16 }}>
-                Yellow Rust detected in your region
+                {selectedAlert.title}
               </h2>
 
               <div className="outbreak-detail" style={{ marginBottom: 24 }}>
@@ -78,11 +55,15 @@ export default function AlertsPage() {
                 </div>
                 <div className="outbreak-stat">
                   <div className="outbreak-stat-label">Affected Area</div>
-                  <div className="outbreak-stat-value" style={{ fontSize: 16 }}>Meerut District, UP</div>
+                  <div className="outbreak-stat-value" style={{ fontSize: 16 }}>
+                    Geohash {selectedAlert.raw?.geohash5km || "ttpkb"} (Meerut District, UP)
+                  </div>
                 </div>
                 <div className="outbreak-stat">
                   <div className="outbreak-stat-label">Reported Cases</div>
-                  <div className="outbreak-stat-value">23</div>
+                  <div className="outbreak-stat-value">
+                    {selectedAlert.raw?.farmer_report_count ?? 23}
+                  </div>
                   <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Last 7 days</div>
                 </div>
                 <div className="outbreak-stat">
@@ -92,7 +73,7 @@ export default function AlertsPage() {
               </div>
 
               <p style={{ fontSize: 14, color: "var(--text-secondary)", lineHeight: 1.6, marginBottom: 16 }}>
-                Stay safe and follow recommended actions.
+                {selectedAlert.raw?.advisory || selectedAlert.desc}
               </p>
 
               <button className="btn btn-primary">View Advisory →</button>
@@ -125,7 +106,7 @@ export default function AlertsPage() {
 
           {/* Alert List */}
           <div style={{ padding: 0 }}>
-            {filtered.map((alert, i) => (
+            {alerts.map((alert, i) => (
               <div
                 key={i}
                 className="alert-item"

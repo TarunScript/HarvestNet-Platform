@@ -2,84 +2,157 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-
-const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: "🏠" },
-  { href: "/field-overview", label: "Field Overview", icon: "🌾" },
-  { href: "/advisory", label: "AI Advisory", icon: "🤖" },
-  { href: "/diagnosis", label: "Disease Diagnose", icon: "🔬" },
-  { href: "/weather", label: "Weather & Climate", icon: "🌤️" },
-  { href: "/soil-health", label: "Soil Health", icon: "🧪" },
-  { href: "/alerts", label: "Alerts & Notifications", icon: "🔔" },
-  { href: "/knowledge", label: "Knowledge Hub", icon: "📚" },
-  { href: "/network", label: "Network & Partners", icon: "🤝" },
-];
-
-const bottomNav = [
-  { href: "/profile", label: "Profile", icon: "👤" },
-  { href: "/settings", label: "Settings", icon: "⚙️" },
-];
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Home,
+  Layers,
+  CloudSun,
+  FlaskConical,
+  MapPin,
+  User,
+  Globe,
+  Settings,
+  HelpCircle,
+  LogOut,
+  Menu,
+  X,
+} from "lucide-react";
+import { useLanguage } from "@/hooks/useLanguage";
+import { useAuth } from "@/hooks/useAuth";
+import LanguageSelector from "./common/LanguageSelector";
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  const { t } = useLanguage();
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    setIsOpen(false);
+    router.push("/?auth=true");
+  };
 
   return (
     <>
-      {/* Mobile toggle */}
+      {/* Mobile Menu Toggle Button */}
       <button
-        className="fixed top-3 left-3 z-[60] p-2 bg-[var(--brand-primary)] text-white rounded-lg lg:hidden"
+        type="button"
+        className="app-mobile-nav-toggle"
         onClick={() => setIsOpen(!isOpen)}
-        aria-label="Toggle menu"
+        aria-label="Toggle Navigation Menu"
       >
-        {isOpen ? "✕" : "☰"}
+        {isOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
 
-      {/* Overlay */}
+      {/* Backdrop overlay for mobile drawer */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/30 z-40 lg:hidden"
+          className="app-mobile-nav-backdrop"
           onClick={() => setIsOpen(false)}
         />
       )}
 
-      <aside className={`sidebar ${isOpen ? "open" : ""}`}>
-        <div className="sidebar-logo">
-          <span style={{ fontSize: 28 }}>🌿</span>
-          <div>
-            <h1>HARVESTNET</h1>
-            <p>Agri Intelligence Platform</p>
+      {/* Unified Google-Style Sidebar */}
+      <aside className={`app-sidebar ${isOpen ? "open" : ""}`}>
+        <div className="app-sidebar-header">
+          <Link href="/" className="app-sidebar-brand" onClick={() => setIsOpen(false)}>
+            <span className="brand-dot" />
+            <span className="brand-title">HarvestNet</span>
+          </Link>
+        </div>
+
+        <nav className="app-sidebar-nav">
+          {/* 1. Home */}
+          <Link
+            href="/"
+            className={`app-sidebar-link ${pathname === "/" ? "active" : ""}`}
+            onClick={() => setIsOpen(false)}
+          >
+            <Home size={18} />
+            <span>{t("nav_home")}</span>
+          </Link>
+
+          {/* 2. Manage Land */}
+          <Link
+            href="/field-overview"
+            className={`app-sidebar-link ${pathname === "/field-overview" ? "active" : ""}`}
+            onClick={() => setIsOpen(false)}
+          >
+            <Layers size={18} />
+            <span>{t("nav_manage_land")}</span>
+          </Link>
+
+          {/* 3. Weather Forecast */}
+          <Link
+            href="/weather"
+            className={`app-sidebar-link ${pathname === "/weather" ? "active" : ""}`}
+            onClick={() => setIsOpen(false)}
+          >
+            <CloudSun size={18} />
+            <span>{t("nav_weather")}</span>
+          </Link>
+
+          {/* 4. Soil Health */}
+          <Link
+            href="/soil-health"
+            className={`app-sidebar-link ${pathname === "/soil-health" ? "active" : ""}`}
+            onClick={() => setIsOpen(false)}
+          >
+            <FlaskConical size={18} />
+            <span>{t("nav_soil_health")}</span>
+          </Link>
+
+          {/* 5. Account */}
+          <Link
+            href="/account"
+            className={`app-sidebar-link ${pathname === "/account" ? "active" : ""}`}
+            onClick={() => setIsOpen(false)}
+          >
+            <User size={18} />
+            <span>{t("nav_account")}</span>
+          </Link>
+
+          {/* 7. Language Selector */}
+          <div className="app-sidebar-lang-row">
+            <div className="lang-label-group">
+              <Globe size={18} />
+              <span>{t("nav_language")}</span>
+            </div>
+            <LanguageSelector variant="pill" />
           </div>
-        </div>
 
-        <nav className="sidebar-nav">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`nav-item ${pathname === item.href || (item.href === "/dashboard" && pathname === "/") ? "active" : ""}`}
-              onClick={() => setIsOpen(false)}
-            >
-              <span className="nav-icon">{item.icon}</span>
-              {item.label}
-            </Link>
-          ))}
+          {/* 8. Settings */}
+          <Link
+            href="/settings"
+            className={`app-sidebar-link ${pathname === "/settings" ? "active" : ""}`}
+            onClick={() => setIsOpen(false)}
+          >
+            <Settings size={18} />
+            <span>{t("nav_settings")}</span>
+          </Link>
+
+          {/* 9. Help & Advisory */}
+          <Link
+            href="/advisory"
+            className={`app-sidebar-link ${pathname === "/advisory" ? "active" : ""}`}
+            onClick={() => setIsOpen(false)}
+          >
+            <HelpCircle size={18} />
+            <span>{t("nav_help")}</span>
+          </Link>
+
+          {/* 10. Log Out */}
+          <button
+            type="button"
+            className="app-sidebar-link logout-btn"
+            onClick={handleLogout}
+          >
+            <LogOut size={18} />
+            <span>{t("nav_logout")}</span>
+          </button>
         </nav>
-
-        <div className="sidebar-bottom">
-          {bottomNav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`nav-item ${pathname === item.href ? "active" : ""}`}
-              onClick={() => setIsOpen(false)}
-            >
-              <span className="nav-icon">{item.icon}</span>
-              {item.label}
-            </Link>
-          ))}
-        </div>
       </aside>
     </>
   );

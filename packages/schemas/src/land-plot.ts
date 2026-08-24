@@ -66,9 +66,34 @@ export interface LandPlot {
   label: string | null;
 
   /**
+   * Primary crop type planted in this plot (e.g. "Wheat", "Rice", "Cotton").
+   */
+  crop_type?: string;
+
+  /**
+   * Specific crop variety (e.g. "HD-2967", "Basmati", "Co-0238").
+   */
+  crop_variety?: string;
+
+  /**
+   * Geographic locality/city name for reference.
+   */
+  location_name?: string;
+
+  /**
+   * Whether this plot is the farmer's default/primary field.
+   */
+  is_default?: boolean;
+
+  /**
    * ISO 8601 timestamp of when the plot was created.
    */
   created_at: string;
+
+  /**
+   * ISO 8601 timestamp of when the plot was last modified.
+   */
+  updated_at?: string;
 
   /**
    * FK → SoilTestResult (Addendum Section 20.4), most recent first.

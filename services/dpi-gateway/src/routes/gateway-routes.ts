@@ -181,6 +181,22 @@ export function createGatewayRoutes(urls: ServiceUrls): Router {
     proxyRequest(urls.landPlotApi, `/api/v1/plots/${req.params.plot_id}`, req, res);
   });
 
+  /**
+   * PATCH /api/v1/plots/:plot_id
+   * Update a plot boundary or metadata.
+   */
+  router.patch('/api/v1/plots/:plot_id', (req, res) => {
+    proxyRequest(urls.landPlotApi, `/api/v1/plots/${req.params.plot_id}`, req, res);
+  });
+
+  /**
+   * DELETE /api/v1/plots/:plot_id
+   * Delete a land plot.
+   */
+  router.delete('/api/v1/plots/:plot_id', (req, res) => {
+    proxyRequest(urls.landPlotApi, `/api/v1/plots/${req.params.plot_id}`, req, res);
+  });
+
   // ── DIY Soil Testing (M16 wiring, Addendum Section 20.5/23) ───
 
   /**

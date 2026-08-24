@@ -1,289 +1,403 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
+import { useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Plus,
+  ChevronRight,
+  ArrowLeft,
+  Edit3,
+  Trash2,
+  Star,
+  Layers,
+  Check,
+} from "lucide-react";
+import PageShell from "@/app/components/common/PageShell";
+import FieldMiniMap from "@/app/components/map/FieldMiniMap";
+import { usePlots } from "@/hooks/usePlots";
+import { useLanguage } from "@/hooks/useLanguage";
+import { PlotItem } from "@/lib/types";
 
-const DEMO_FARMER_ID = "c4bed886-5f17-4442-b1b2-32eaaca1a744";
+type ManagePageStep = "list" | "field_detail" | "edit_properties";
 
-interface PlotItem {
-  id: string;
-  name: string;
-  crop: string;
-  status: string;
-  statusClass: string;
-  ndvi: number;
-  area: string;
-}
+const CROP_OPTIONS = [
+  "Wheat",
+  "Rice",
+  "Maize",
+  "Cotton",
+  "Sugarcane",
+  "Mustard",
+  "Pulses",
+  "Soybean",
+  "Groundnut",
+  "Vegetables",
+  "Potatoes",
+  "Tomatoes",
+  "Onions",
+  "Millet",
+  "Barley",
+  "Chickpea",
+];
 
-export default function FieldOverviewPage() {
-  const [plots, setPlots] = useState<PlotItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [newLabel, setNewLabel] = useState("");
-  const [newCrop, setNewCrop] = useState("Wheat");
-  const [selectedPlot, setSelectedPlot] = useState<any>(null);
+export default function ManageLandPage() {
+  const router = useRouter();
+  const { plots, updatePlot, deletePlot, setDefaultField } = usePlots();
+  const { t } = useLanguage();
 
-  const fetchPlots = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch(`http://localhost:3000/api/v1/farmers/${DEMO_FARMER_ID}/plots`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.plots && data.plots.length > 0) {
-          const plotDetails = await Promise.all(
-            data.plots.map(async (p: any) => {
-              try {
-                const detailRes = await fetch(`http://localhost:3000/api/v1/plots/${p.plot_id}`);
-                const detail = detailRes.ok ? await detailRes.json() : {};
-                const ndvi = detail.spatial_snapshot?.remote_sensing?.sentinel2_ndvi_mean ?? 0.55;
-                const status = ndvi > 0.6 ? "Healthy" : ndvi >= 0.3 ? "Moderate" : "At Risk";
-                const statusClass = ndvi > 0.6 ? "healthy" : ndvi >= 0.3 ? "moderate" : "at-risk";
-                return {
-                  id: p.plot_id,
-                  name: p.label || "Plot",
-                  crop: p.label?.includes("Wheat") ? "Wheat" : p.label?.includes("Sugarcane") ? "Sugarcane" : "Paddy",
-                  status,
-                  statusClass,
-                  ndvi: parseFloat(ndvi.toFixed(2)),
-                  area: `${(p.area_hectares * 2.471).toFixed(1)} acres`,
-                  raw: detail,
-                };
-              } catch {
-                return {
-                  id: p.plot_id,
-                  name: p.label || "Plot",
-                  crop: "Wheat",
-                  status: "Healthy",
-                  statusClass: "healthy",
-                  ndvi: 0.62,
-                  area: `${(p.area_hectares * 2.471).toFixed(1)} acres`,
-                };
-              }
-            })
-          );
-          setPlots(plotDetails);
-          setSelectedPlot(plotDetails[0]);
-        } else {
-          loadFallbackPlots();
+  const [step, setStep] = useState<ManagePageStep>("list");
+  const [activePlot, setActivePlot] = useState<PlotItem | null>(null);
+
+  // Edit Properties Form State
+  const [editName, setEditName] = useState("");
+  const [editCrop, setEditCrop] = useState("Wheat");
+  const [editVariety, setEditVariety] = useState("");
+  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  // ── Open Field Detail ──
+  const handleSelectField = (plot: PlotItem) => {
+    setActivePlot(plot);
+    setEditName(plot.name);
+    setEditCrop(plot.crop || "Wheat");
+    setEditVariety(plot.variety || "Standard");
+    setStep("field_detail");
+  };
+
+  // ── Save Edited Properties ──
+  const handleSaveProperties = useCallback(() => {
+    if (!activePlot) return;
+    const trimmedName = editName.trim() || activePlot.name;
+    const finalVariety = editVariety.trim() || "Standard";
+
+    updatePlot(activePlot.id, {
+      name: trimmedName,
+      crop: editCrop,
+      variety: finalVariety,
+    });
+
+    const updated: PlotItem = {
+      ...activePlot,
+      name: trimmedName,
+      crop: editCrop,
+      variety: finalVariety,
+    };
+    setActivePlot(updated);
+    setSaveSuccess(true);
+    setTimeout(() => {
+      setSaveSuccess(false);
+      setStep("field_detail");
+    }, 400);
+  }, [activePlot, editName, editCrop, editVariety, updatePlot]);
+
+  // ── Delete Land ──
+  const handleDeleteLand = useCallback(() => {
+    if (!activePlot) return;
+    deletePlot(activePlot.id);
+    setShowDeleteConfirm(false);
+    setActivePlot(null);
+    setStep("list");
+  }, [activePlot, deletePlot]);
+
+  // ── Manage Boundary on Main Interactive Map ──
+  const handleManageBoundary = (plotId: string) => {
+    router.push(`/?editBoundaryId=${plotId}`);
+  };
+
+  // ── Add Land via Canonical Mascot Flow ──
+  const handleAddNewLand = () => {
+    router.push("/?addLand=true");
+  };
+
+  // ══════════════════════════════════════════════════════════════
+  // VIEW 1: DEDICATED MANAGE LAND LIST (ONLY Name + Location)
+  // ══════════════════════════════════════════════════════════════
+  if (step === "list") {
+    return (
+      <PageShell
+        title={t("land_manage_title")}
+        subtitle="Registered farm parcels & boundary management."
+      >
+        <div className="manage-land-page-container">
+          <div className="soil-lands-list">
+            {plots.map((p) => {
+              const loc = p.locationName || p.raw?.location_name || "Bengaluru, Karnataka";
+              return (
+                <div
+                  key={p.id}
+                  className="soil-land-row"
+                  onClick={() => handleSelectField(p)}
+                >
+                  <div className="soil-land-info">
+                    <strong className="soil-land-name">{p.name}</strong>
+                    <span className="soil-land-location">{loc}</span>
+                  </div>
+                  <ChevronRight size={17} className="soil-land-chevron" />
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Divider & Single Clean Add Land Button */}
+          <div style={{ marginTop: 24, paddingTop: 20, borderTop: "1px solid var(--border-hairline, #f0f1f3)" }}>
+            <button
+              type="button"
+              className="app-btn-primary"
+              onClick={handleAddNewLand}
+            >
+              <Plus size={16} />
+              <span>{t("land_add_new")}</span>
+            </button>
+          </div>
+        </div>
+      </PageShell>
+    );
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  // VIEW 2: EDIT PROPERTIES FORM
+  // ══════════════════════════════════════════════════════════════
+  if (step === "edit_properties" && activePlot) {
+    return (
+      <PageShell
+        title={t("land_edit_field")}
+        subtitle={activePlot.name}
+        action={
+          <button
+            type="button"
+            className="app-btn-secondary"
+            onClick={() => setStep("field_detail")}
+          >
+            <ArrowLeft size={14} />
+            <span>{t("cancel")}</span>
+          </button>
         }
-      } else {
-        loadFallbackPlots();
-      }
-    } catch {
-      loadFallbackPlots();
-    }
-    setLoading(false);
-  };
+      >
+        <div className="soil-order-box">
+          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 550, color: "#374151", display: "block", marginBottom: 6 }}>
+                {t("land_field_name")}
+              </label>
+              <input
+                type="text"
+                className="app-input"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                placeholder={t("land_field_name_placeholder")}
+              />
+            </div>
 
-  const loadFallbackPlots = () => {
-    setPlots([
-      { id: "1", name: "North Field (Wheat)", crop: "Wheat", status: "Healthy", statusClass: "healthy", ndvi: 0.62, area: "12.5 acres" },
-      { id: "2", name: "South Canal Plot (Sugarcane)", crop: "Sugarcane", status: "Moderate", statusClass: "moderate", ndvi: 0.45, area: "8.3 acres" },
-    ]);
-  };
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 550, color: "#374151", display: "block", marginBottom: 6 }}>
+                {t("land_crop_type")}
+              </label>
+              <select
+                className="app-select"
+                value={editCrop}
+                onChange={(e) => setEditCrop(e.target.value)}
+              >
+                {CROP_OPTIONS.map((c) => (
+                  <option key={c} value={c}>
+                    {t(`crop_${c.toLowerCase()}`) || c}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-  useEffect(() => {
-    fetchPlots();
-  }, []);
+            <div>
+              <label style={{ fontSize: 13, fontWeight: 550, color: "#374151", display: "block", marginBottom: 6 }}>
+                {t("land_crop_variety")}
+              </label>
+              <input
+                type="text"
+                className="app-input"
+                value={editVariety}
+                onChange={(e) => setEditVariety(e.target.value)}
+                placeholder="e.g. HD-2967, PBW-343"
+              />
+            </div>
 
-  const handleCreatePlot = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newLabel) return;
+            <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
+              <button
+                type="button"
+                className="app-btn-secondary"
+                style={{ flex: 1 }}
+                onClick={() => setStep("field_detail")}
+              >
+                {t("cancel")}
+              </button>
+              <button
+                type="button"
+                className="app-btn-primary"
+                style={{ flex: 1 }}
+                onClick={handleSaveProperties}
+              >
+                <Check size={15} />
+                <span>{saveSuccess ? "Saved!" : t("land_save_field")}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </PageShell>
+    );
+  }
 
-    try {
-      const res = await fetch(`http://localhost:3000/api/v1/farmers/${DEMO_FARMER_ID}/plots`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          label: `${newLabel} (${newCrop})`,
-          boundary: {
-            type: "Polygon",
-            coordinates: [
-              [
-                [77.71 + Math.random() * 0.01, 28.97 + Math.random() * 0.01],
-                [77.72 + Math.random() * 0.01, 28.97 + Math.random() * 0.01],
-                [77.72 + Math.random() * 0.01, 28.98 + Math.random() * 0.01],
-                [77.71 + Math.random() * 0.01, 28.98 + Math.random() * 0.01],
-                [77.71 + Math.random() * 0.01, 28.97 + Math.random() * 0.01],
-              ],
-            ],
-          },
-        }),
-      });
-      if (res.ok) {
-        setNewLabel("");
-        setShowAddModal(false);
-        fetchPlots();
-      }
-    } catch (err) {
-      console.error("Failed to create plot:", err);
-    }
-  };
+  // ══════════════════════════════════════════════════════════════
+  // VIEW 3: FIELD DETAIL (Upper Interactive Map + Lower Properties)
+  // ══════════════════════════════════════════════════════════════
+  if (!activePlot) return null;
+
+  const loc = activePlot.locationName || activePlot.raw?.location_name || "Bengaluru, Karnataka";
 
   return (
-    <div className="page-content">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-        <div>
-          <h2 style={{ fontSize: 22, fontWeight: 700 }}>🌾 Field Overview</h2>
-          <p style={{ fontSize: 14, color: "var(--text-secondary)", marginTop: 4 }}>
-            Monitor your registered parcels and satellite NDVI in real-time
-          </p>
-        </div>
-        <button className="btn btn-primary" onClick={() => setShowAddModal(true)}>
-          + Add New Field
+    <PageShell
+      title={activePlot.name}
+      subtitle={loc}
+      action={
+        <button
+          type="button"
+          className="app-btn-secondary"
+          onClick={() => setStep("list")}
+        >
+          <ArrowLeft size={14} />
+          <span>{t("back")}</span>
         </button>
-      </div>
+      }
+    >
+      <div className="manage-detail-layout">
+        {/* Upper Half: Real Interactive Map Preview */}
+        <div className="soil-field-preview-card" style={{ height: 260 }}>
+          <div className="soil-preview-badge-pill">Field Boundary</div>
+          <FieldMiniMap
+            boundary={activePlot.raw?.boundary}
+            fieldName={activePlot.name}
+            interactive={true}
+          />
+        </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-        {/* Map View */}
-        <div className="card fade-in">
-          <div className="card-header">
-            <h3>Satellite Vegetation Map</h3>
-            {selectedPlot && (
-              <span className="status-badge" style={{ background: "#dcfce7", color: "#15803d" }}>
-                {selectedPlot.name}
-              </span>
-            )}
+        {/* Lower Half: Properties List */}
+        <div className="soil-params-flat-list">
+          <div className="soil-param-flat-row">
+            <span className="soil-param-key">{t("land_crop_type")}</span>
+            <strong className="soil-param-val">
+              {t(`crop_${activePlot.crop.toLowerCase()}`) || activePlot.crop}
+            </strong>
           </div>
-          <div className="card-body" style={{ padding: 0 }}>
-            <div style={{
-              height: 340,
-              background: "radial-gradient(circle at center, #1b4332 0%, #2d6a4f 60%, #40916c 100%)",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "white",
-              fontSize: 14,
-              position: "relative",
-              padding: 20,
-              textAlign: "center"
-            }}>
-              <div style={{ fontSize: 52, marginBottom: 8 }}>🛰️</div>
-              <p style={{ fontWeight: 700, fontSize: 16 }}>Live Sentinel-2 Imagery Active</p>
-              <p style={{ opacity: 0.85, fontSize: 13, maxWidth: 360, marginTop: 4 }}>
-                Coordinates: 28.98°N, 77.71°E (Meerut District)
-              </p>
-              {selectedPlot?.raw?.spatial_snapshot && (
-                <div style={{
-                  marginTop: 16,
-                  background: "rgba(0,0,0,0.4)",
-                  backdropFilter: "blur(6px)",
-                  padding: "10px 16px",
-                  borderRadius: 10,
-                  fontSize: 12,
-                  display: "flex",
-                  gap: 16
-                }}>
-                  <span>🌱 NDVI: <strong>{selectedPlot.raw.spatial_snapshot.remote_sensing?.sentinel2_ndvi_mean}</strong></span>
-                  <span>🧪 pH: <strong>{selectedPlot.raw.spatial_snapshot.soil_metrics?.ph_level}</strong></span>
-                  <span>🌡️ Temp: <strong>{selectedPlot.raw.spatial_snapshot.weather?.temperature_celsius}°C</strong></span>
-                </div>
+
+          <div className="soil-param-flat-row">
+            <span className="soil-param-key">{t("land_crop_variety")}</span>
+            <strong className="soil-param-val">{activePlot.variety || "Standard"}</strong>
+          </div>
+
+          <div className="soil-param-flat-row">
+            <span className="soil-param-key">{t("land_area")}</span>
+            <strong className="soil-param-val">{activePlot.area}</strong>
+          </div>
+
+          <div className="soil-param-flat-row">
+            <span className="soil-param-key">Primary Field</span>
+            <div className="soil-param-val-group">
+              {activePlot.isDefault ? (
+                <span className="soil-param-badge optimal">Primary</span>
+              ) : (
+                <button
+                  type="button"
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "#2563eb",
+                    fontSize: 13,
+                    fontWeight: 550,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 4,
+                  }}
+                  onClick={() => {
+                    setDefaultField(activePlot.id);
+                    setActivePlot({ ...activePlot, isDefault: true });
+                  }}
+                >
+                  <Star size={13} />
+                  <span>{t("land_set_primary")}</span>
+                </button>
               )}
             </div>
           </div>
         </div>
 
-        {/* Field List */}
-        <div className="card fade-in" style={{ animationDelay: "0.1s" }}>
-          <div className="card-header">
-            <h3>Registered Plots ({plots.length})</h3>
-            <button className="btn btn-secondary" style={{ fontSize: 12, padding: "4px 10px" }} onClick={fetchPlots}>
-              🔄 Refresh
-            </button>
-          </div>
-          <div className="card-body" style={{ padding: 0 }}>
-            <table className="field-table">
-              <thead>
-                <tr>
-                  <th></th>
-                  <th>Field</th>
-                  <th>Crop</th>
-                  <th>Status</th>
-                  <th>NDVI</th>
-                  <th>Area</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {plots.map((f) => (
-                  <tr
-                    key={f.id}
-                    style={{ cursor: "pointer", background: selectedPlot?.id === f.id ? "var(--green-50)" : undefined }}
-                    onClick={() => setSelectedPlot(f)}
-                  >
-                    <td>
-                      <span style={{
-                        width: 10, height: 10, borderRadius: "50%",
-                        background: f.statusClass === "healthy" ? "var(--status-healthy)" : f.statusClass === "moderate" ? "var(--status-moderate)" : "var(--status-at-risk)",
-                        display: "inline-block",
-                      }} />
-                    </td>
-                    <td style={{ fontWeight: 600 }}>{f.name}</td>
-                    <td>{f.crop}</td>
-                    <td><span className={`status-badge ${f.statusClass}`}>{f.status}</span></td>
-                    <td>{f.ndvi}</td>
-                    <td>{f.area}</td>
-                    <td>
-                      <Link href="/advisory" style={{ color: "var(--brand-accent)", fontSize: 13, textDecoration: "none" }}>Advisory →</Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+        {/* Actions Row */}
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
+          <button
+            type="button"
+            className="app-btn-primary"
+            onClick={() => handleManageBoundary(activePlot.id)}
+          >
+            <Layers size={15} />
+            <span>Manage Boundary</span>
+          </button>
 
-      {/* Add Plot Modal */}
-      {showAddModal && (
-        <div style={{
-          position: "fixed",
-          inset: 0,
-          background: "rgba(0,0,0,0.5)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          zIndex: 100,
-        }}>
-          <div className="card" style={{ width: "100%", maxWidth: 440, padding: 24 }}>
-            <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 16 }}>Register New Land Plot</h3>
-            <form onSubmit={handleCreatePlot}>
-              <div className="form-group">
-                <label className="form-label">Field Name / Label</label>
-                <input
-                  className="form-input"
-                  placeholder="e.g. East Ridge Field"
-                  value={newLabel}
-                  onChange={(e) => setNewLabel(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Primary Crop</label>
-                <select className="form-select" value={newCrop} onChange={(e) => setNewCrop(e.target.value)}>
-                  <option>Wheat</option>
-                  <option>Rice</option>
-                  <option>Sugarcane</option>
-                  <option>Mustard</option>
-                  <option>Maize</option>
-                </select>
-              </div>
-              <p style={{ fontSize: 12, color: "var(--text-muted)", marginBottom: 16 }}>
-                Boundary will be auto-generated in Meerut district (28.98°N, 77.71°E) and synced to Land Plot API.
-              </p>
-              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                <button type="button" className="btn btn-outline" onClick={() => setShowAddModal(false)}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn btn-primary">
-                  Save Plot
-                </button>
-              </div>
-            </form>
-          </div>
+          <button
+            type="button"
+            className="app-btn-secondary"
+            onClick={() => setStep("edit_properties")}
+          >
+            <Edit3 size={15} />
+            <span>{t("land_edit_field")}</span>
+          </button>
+
+          <button
+            type="button"
+            className="app-btn-destructive"
+            style={{ marginLeft: "auto" }}
+            onClick={() => setShowDeleteConfirm(true)}
+          >
+            <Trash2 size={15} />
+            <span>{t("land_delete_field")}</span>
+          </button>
         </div>
-      )}
-    </div>
+
+        {/* Delete Confirmation Modal */}
+        {showDeleteConfirm && (
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(0,0,0,0.5)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 999,
+              padding: 16,
+            }}
+          >
+            <div className="soil-order-box" style={{ maxWidth: 400, width: "100%" }}>
+              <h3 style={{ fontSize: 17, fontWeight: 600, color: "#111827", margin: 0 }}>
+                {t("land_confirm_delete")}
+              </h3>
+              <p style={{ fontSize: 13.5, color: "#6b7280", margin: "8px 0 20px 0" }}>
+                {t("land_delete_prompt")}
+              </p>
+              <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  className="app-btn-secondary"
+                  onClick={() => setShowDeleteConfirm(false)}
+                >
+                  {t("cancel")}
+                </button>
+                <button
+                  type="button"
+                  className="app-btn-destructive"
+                  onClick={handleDeleteLand}
+                >
+                  {t("land_delete_field")}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </PageShell>
   );
 }

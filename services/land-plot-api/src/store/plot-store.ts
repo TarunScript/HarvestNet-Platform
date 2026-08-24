@@ -13,6 +13,8 @@ export interface PlotStore {
   create(plot: LandPlot): Promise<LandPlot>;
   getById(plotId: string): Promise<LandPlot | null>;
   getByFarmerId(farmerId: string): Promise<LandPlot[]>;
+  update(plotId: string, updates: Partial<LandPlot>): Promise<LandPlot | null>;
+  delete(plotId: string): Promise<boolean>;
   addSoilTestId(plotId: string, soilTestId: string): Promise<void>;
 }
 
@@ -37,6 +39,22 @@ export function createPlotStore(): PlotStore {
       return Array.from(plots.values()).filter(
         (p) => p.farmer_id === farmerId
       );
+    },
+
+    async update(plotId: string, updates: Partial<LandPlot>): Promise<LandPlot | null> {
+      const existing = plots.get(plotId);
+      if (!existing) return null;
+      const updated = {
+        ...existing,
+        ...updates,
+        updated_at: new Date().toISOString(),
+      };
+      plots.set(plotId, updated);
+      return updated;
+    },
+
+    async delete(plotId: string): Promise<boolean> {
+      return plots.delete(plotId);
     },
 
     async addSoilTestId(plotId: string, soilTestId: string): Promise<void> {

@@ -1,53 +1,112 @@
 "use client";
 
-/**
- * Settings page — Screen 12 in the reference UI.
- * Language, Units, Notifications, Privacy, Logout.
- */
-export default function SettingsPage() {
-  return (
-    <div className="page-content">
-      <div style={{ marginBottom: 24 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 700 }}>⚙️ Settings</h2>
-        <p style={{ fontSize: 14, color: "var(--text-secondary)", marginTop: 4 }}>
-          Customize your experience
-        </p>
-      </div>
+import { useRouter } from "next/navigation";
+import { Globe, Ruler, Bell, Shield, Key, LogOut, ChevronRight } from "lucide-react";
+import PageShell from "@/app/components/common/PageShell";
+import LanguageSelector from "@/app/components/common/LanguageSelector";
+import { useLanguage } from "@/hooks/useLanguage";
+import { useAuth } from "@/hooks/useAuth";
 
-      <div className="card fade-in">
-        <div className="card-body" style={{ padding: 0 }}>
-          <div className="profile-detail">
-            <span className="profile-detail-label">🌐 Language</span>
-            <select className="lang-selector" defaultValue="EN" style={{ marginLeft: "auto" }}>
-              <option value="EN">English</option>
-              <option value="HI">हिंदी</option>
-              <option value="TA">தமிழ்</option>
-              <option value="TE">తెలుగు</option>
-              <option value="KN">ಕನ್ನಡ</option>
-              <option value="MR">मराठी</option>
-            </select>
+export default function SettingsPage() {
+  const router = useRouter();
+  const { t } = useLanguage();
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    router.push("/?auth=true");
+  };
+
+  return (
+    <PageShell
+      title={t("nav_settings")}
+      subtitle="Application preferences, localization & data security."
+    >
+      <div className="settings-human-layout">
+        {/* 1. General Preferences Section */}
+        <section className="settings-section">
+          <h2 className="app-section-title">Preferences</h2>
+
+          <div className="settings-flat-group">
+            {/* Language */}
+            <div className="settings-flat-row">
+              <div className="settings-row-text">
+                <strong className="settings-row-title">{t("nav_language")}</strong>
+                <span className="settings-row-sub">Display language for navigation and advisories</span>
+              </div>
+              <LanguageSelector variant="pill" />
+            </div>
+
+            {/* Units */}
+            <div className="settings-flat-row">
+              <div className="settings-row-text">
+                <strong className="settings-row-title">Measurement Units</strong>
+                <span className="settings-row-sub">Acres, Metric (°C, mm, kg)</span>
+              </div>
+              <span className="settings-badge">Acres · Metric</span>
+            </div>
+
+            {/* Notifications */}
+            <div className="settings-flat-row">
+              <div className="settings-row-text">
+                <strong className="settings-row-title">Risk Alerts & Notifications</strong>
+                <span className="settings-row-sub">Pest outbreaks & extreme weather alerts</span>
+              </div>
+              <span className="settings-badge" style={{ color: "#16a34a", background: "#f0fdf4" }}>Active</span>
+            </div>
           </div>
-          <div className="profile-detail">
-            <span className="profile-detail-label">📐 Units</span>
-            <span className="profile-detail-value" style={{ marginLeft: "auto" }}>Metric (°C, kg, ha)</span>
+        </section>
+
+        <div className="settings-section-divider" />
+
+        {/* 2. Privacy & Security Section */}
+        <section className="settings-section">
+          <h2 className="app-section-title">Privacy & Account</h2>
+
+          <div className="settings-flat-group">
+            <div
+              className="settings-flat-row clickable"
+              onClick={() => router.push("/account")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="settings-row-text">
+                <strong className="settings-row-title">{t("account_data_privacy")}</strong>
+                <span className="settings-row-sub">Manage data sharing with agricultural partners</span>
+              </div>
+              <ChevronRight size={15} className="settings-chevron" />
+            </div>
+
+            <div
+              className="settings-flat-row clickable"
+              onClick={() => router.push("/account")}
+              role="button"
+              tabIndex={0}
+            >
+              <div className="settings-row-text">
+                <strong className="settings-row-title">{t("account_profile")}</strong>
+                <span className="settings-row-sub">Farmer profile and contact information</span>
+              </div>
+              <ChevronRight size={15} className="settings-chevron" />
+            </div>
+
+            {/* Logout */}
+            <div className="settings-flat-row">
+              <div className="settings-row-text">
+                <strong className="settings-row-title">{t("nav_logout")}</strong>
+                <span className="settings-row-sub">End session on this device</span>
+              </div>
+              <button
+                type="button"
+                className="app-btn-danger"
+                onClick={handleLogout}
+              >
+                {t("nav_logout")}
+              </button>
+            </div>
           </div>
-          <div className="profile-detail">
-            <span className="profile-detail-label">🔔 Notifications</span>
-            <span className="profile-detail-value" style={{ marginLeft: "auto", color: "var(--brand-accent)" }}>Manage preferences</span>
-          </div>
-          <div className="profile-detail">
-            <span className="profile-detail-label">🔒 Privacy & Security</span>
-            <span className="profile-detail-value" style={{ marginLeft: "auto", color: "var(--brand-accent)" }}>View</span>
-          </div>
-          <div className="profile-detail">
-            <span className="profile-detail-label">🔑 Change Password</span>
-            <span className="profile-detail-value" style={{ marginLeft: "auto", color: "var(--brand-accent)" }}>Update</span>
-          </div>
-          <div className="profile-detail" style={{ borderBottom: "none" }}>
-            <button className="btn btn-danger" style={{ marginLeft: "auto" }}>Logout</button>
-          </div>
-        </div>
+        </section>
       </div>
-    </div>
+    </PageShell>
   );
 }

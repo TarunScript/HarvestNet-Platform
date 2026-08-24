@@ -199,6 +199,69 @@ export function createPlotRoutes(store: PlotStore, dataAggregatorUrl: string): R
   );
 
   /**
+   * PATCH /api/v1/plots/:plot_id
+   * Update plot details (label, boundary, crop_type, crop_variety, location_name).
+   */
+  router.patch(
+    '/api/v1/plots/:plot_id',
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const { plot_id } = req.params as { plot_id: string };
+        const { label, boundary, crop_type, crop_variety, location_name } = req.body;
+
+        const updates: Partial<LandPlot> = {};
+
+        if (label !== undefined) updates.label = label;
+        if (crop_type !== undefined) updates.crop_type = crop_type;
+        if (crop_variety !== undefined) updates.crop_variety = crop_variety;
+        if (location_name !== undefined) updates.location_name = location_name;
+
+        if (boundary && boundary.type === 'Polygon' && Array.isArray(boundary.coordinates)) {
+          updates.boundary = boundary;
+          updates.area_hectares = computeAreaHectares(boundary);
+          updates.centroid = computeCentroid(boundary);
+        }
+
+        const updated = await store.update(plot_id, updates);
+
+        if (!updated) {
+          res.status(404).json({ error: 'Plot not found' });
+          return;
+        }
+
+        res.json(updated);
+      } catch (error) {
+        console.error('[land-plot-api] Update plot error:', error);
+        res.status(500).json({ error: 'Failed to update plot' });
+      }
+    }
+  );
+
+  /**
+   * DELETE /api/v1/plots/:plot_id
+   * Delete a land plot.
+   */
+  router.delete(
+    '/api/v1/plots/:plot_id',
+    async (req: Request, res: Response): Promise<void> => {
+      try {
+        const { plot_id } = req.params as { plot_id: string };
+        const deleted = await store.delete(plot_id);
+
+        if (!deleted) {
+          res.status(404).json({ error: 'Plot not found' });
+          return;
+        }
+
+        res.json({ message: 'Plot deleted successfully', plot_id });
+      } catch (error) {
+        console.error('[land-plot-api] Delete plot error:', error);
+        res.status(500).json({ error: 'Failed to delete plot' });
+      }
+    }
+  );
+
+  /**
    * GET /health
    */
   router.get('/health', (_req: Request, res: Response) => {
